@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
-import { ShoppingBag, Search, Menu, X, Phone, Smartphone } from "lucide-react";
+import { ShoppingBag, Search, Menu, X, Phone, Smartphone, ChevronRight } from "lucide-react";
 import { useCart } from "@/lib/CartContext";
 import { useRouter } from "next/navigation";
 
@@ -32,6 +32,23 @@ export default function Navbar() {
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
+  // Menu ou recherche ouverts : Echap ferme ; le menu bloque le defilement de la page.
+  useEffect(() => {
+    if (!mobileOpen && !searchOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      setMobileOpen(false);
+      setSearchOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    const previousOverflow = document.body.style.overflow;
+    if (mobileOpen) document.body.style.overflow = "hidden";
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [mobileOpen, searchOpen]);
+
   return (
     <>
       {/* ANNOUNCEMENT BAR */}
@@ -45,10 +62,10 @@ export default function Navbar() {
         <div className="max-w-[1440px] mx-auto h-[64px] md:h-[80px] grid grid-cols-[1fr_auto_1fr] items-center px-4 md:px-8 w-full">
           {/* LEFT: Mobile menu + Search */}
           <div className="flex items-center gap-2">
-            <button className="md:hidden w-10 h-10 flex items-center justify-center text-[#1A1614] rounded-full hover:bg-black/5" onClick={() => setMobileOpen(!mobileOpen)} aria-label="Menu">
-              {mobileOpen ? <X size={22} /> : <Menu size={22} />}
+            <button type="button" className="md:hidden w-11 h-11 flex items-center justify-center text-[#1A1614] rounded-full hover:bg-black/5" onClick={() => { setSearchOpen(false); setMobileOpen(true); }} aria-label="Ouvrir le menu" aria-expanded={mobileOpen}>
+              <Menu size={22} />
             </button>
-            <button className="w-10 h-10 flex items-center justify-center text-[#1A1614] rounded-full hover:bg-black/5" onClick={() => setSearchOpen(!searchOpen)} aria-label="Rechercher">
+            <button type="button" className={`w-11 h-11 flex items-center justify-center rounded-full hover:bg-black/5 ${searchOpen ? "bg-black/5 text-[#D4541C]" : "text-[#1A1614]"}`} onClick={() => setSearchOpen(!searchOpen)} aria-label={searchOpen ? "Fermer la recherche" : "Rechercher"} aria-expanded={searchOpen}>
               <Search size={20} />
             </button>
             <div className="hidden md:flex items-center gap-8 ml-4">
@@ -78,14 +95,14 @@ export default function Navbar() {
 
           {/* RIGHT: Actions */}
           <div className="flex items-center justify-end gap-3">
-            <a href="tel:+2250757330000" className="hidden md:flex w-10 h-10 items-center justify-center text-[#1A1614] rounded-full hover:bg-black/5" aria-label="Appeler">
+            <a href="tel:+2250757330000" className="hidden md:flex w-11 h-11 items-center justify-center text-[#1A1614] rounded-full hover:bg-black/5" aria-label="Appeler le service client">
               <Phone size={19} />
             </a>
-            <Link href="/cart" className="relative w-10 h-10 flex items-center justify-center text-[#1A1614] rounded-full hover:bg-black/5">
+            <Link href="/cart" className="relative w-11 h-11 flex items-center justify-center text-[#1A1614] rounded-full hover:bg-black/5" aria-label={itemCount > 0 ? `Panier, ${itemCount} article(s)` : "Panier"}>
               <ShoppingBag size={20} />
               {itemCount > 0 && (
-                <span className="absolute top-1 right-0.5 bg-[#1A1614] text-white text-[9px] font-bold w-[17px] h-[17px] rounded-full flex items-center justify-center border-2 border-white leading-none">
-                  {itemCount}
+                <span className="absolute top-1 right-0 bg-[#D4541C] text-white text-[9px] font-bold min-w-[18px] h-[18px] px-1 rounded-full flex items-center justify-center border-2 border-white leading-none">
+                  {itemCount > 99 ? "99+" : itemCount}
                 </span>
               )}
             </Link>
@@ -107,29 +124,87 @@ export default function Navbar() {
                 }
               }}
             >
-              <Search size={20} className="text-gray-400" />
-              <input name="search" autoFocus type="text" placeholder="Que recherchez-vous ?" className="flex-1 border-none outline-none text-base text-[#1A1614] font-light tracking-wide" />
-              <button type="button" className="bg-none border-none cursor-pointer text-gray-400" onClick={() => setSearchOpen(false)}><X size={20} /></button>
+              <Search size={20} className="text-gray-400" aria-hidden="true" />
+              <input name="search" autoFocus type="search" enterKeyHint="search" aria-label="Rechercher un produit" placeholder="Que recherchez-vous ?" className="flex-1 min-w-0 border-none outline-none text-base text-[#1A1614] font-light tracking-wide bg-transparent" />
+              <button type="submit" className="hidden sm:inline-flex h-9 items-center px-4 bg-[#1A1614] text-white text-[11px] font-semibold tracking-wider uppercase rounded-sm">Rechercher</button>
+              <button type="button" className="w-9 h-9 flex items-center justify-center cursor-pointer text-gray-400 hover:text-[#1A1614]" onClick={() => setSearchOpen(false)} aria-label="Fermer la recherche"><X size={20} /></button>
             </form>
           </div>
         )}
 
-        {/* MOBILE MENU */}
-        {mobileOpen && (
-          <div className="fixed inset-0 top-[64px] bg-black/30 z-[999] animate-fade-in" onClick={() => setMobileOpen(false)}>
-            <div className="bg-white w-[300px] h-full flex flex-col p-10 gap-0 animate-[slideInLeft_0.3s_ease]" onClick={e => e.stopPropagation()}>
-              <Link href="/shop" className="no-underline text-[#1A1614] text-base font-normal py-4 border-b border-gray-100 tracking-wider transition-all hover:pl-2" onClick={() => setMobileOpen(false)}>Boutique</Link>
-              <Link href="/#news" className="no-underline text-[#1A1614] text-base font-normal py-4 border-b border-gray-100 tracking-wider transition-all hover:pl-2" onClick={() => setMobileOpen(false)}>Nouveautés</Link>
-              <Link href="/#featured" className="no-underline text-[#1A1614] text-base font-normal py-4 border-b border-gray-100 tracking-wider transition-all hover:pl-2" onClick={() => setMobileOpen(false)}>Sélection</Link>
-              <Link href="/downloads" className="no-underline text-[#1A1614] text-base font-normal py-4 border-b border-gray-100 tracking-wider transition-all hover:pl-2 flex items-center gap-2" onClick={() => setMobileOpen(false)}><Smartphone size={17} /> Application</Link>
-              <Link href="/cart" className="no-underline text-[#1A1614] text-base font-normal py-4 border-b border-gray-100 tracking-wider transition-all hover:pl-2" onClick={() => setMobileOpen(false)}>Mon Panier ({itemCount})</Link>
-              <div className="mt-auto pt-8">
-                <a href="tel:+2250757330000" className="flex items-center gap-2.5 no-underline text-gray-400 text-[13px]"><Phone size={16} /> Service Client</a>
-              </div>
+      </nav>
+
+      {/* MOBILE MENU — hors du <nav> : son backdrop-blur ferait de la barre le conteneur
+          des elements « fixed », et le tiroir serait coupe a 64 px de haut. */}
+      {mobileOpen && (
+        <div
+          className="md:hidden fixed inset-0 z-[1100] bg-black/40 animate-fade-in"
+          onClick={() => setMobileOpen(false)}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Menu"
+            className="bg-white w-[86vw] max-w-[320px] h-[100dvh] flex flex-col animate-[slideInLeft_0.3s_ease] shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex h-[64px] items-center justify-between border-b border-gray-100 px-4">
+              <img src="/logo.png" alt="ZANGOCHAP" className="h-[38px] w-auto object-contain" />
+              <button
+                type="button"
+                className="w-11 h-11 flex items-center justify-center text-[#1A1614] rounded-full hover:bg-black/5"
+                onClick={() => setMobileOpen(false)}
+                aria-label="Fermer le menu"
+              >
+                <X size={22} />
+              </button>
+            </div>
+            <div className="flex flex-col px-6 py-2 overflow-y-auto">
+              {MENU_LINKS.map((link) => (
+                <Link
+                  key={link.href}
+                  href={link.href}
+                  className="no-underline text-[#1A1614] text-base font-medium py-4 border-b border-gray-100 tracking-wide flex items-center justify-between"
+                  onClick={() => setMobileOpen(false)}
+                >
+                  <span className="flex items-center gap-2.5">
+                    {link.href === "/downloads" && <Smartphone size={17} />}
+                    {link.label}
+                  </span>
+                  <ChevronRight size={16} className="text-gray-300" />
+                </Link>
+              ))}
+              <Link
+                href="/cart"
+                className="no-underline text-[#1A1614] text-base font-medium py-4 border-b border-gray-100 tracking-wide flex items-center justify-between"
+                onClick={() => setMobileOpen(false)}
+              >
+                <span>Mon panier</span>
+                {itemCount > 0 && (
+                  <span className="bg-[#D4541C] text-white text-[11px] font-bold min-w-[22px] h-[22px] px-1.5 rounded-full flex items-center justify-center">
+                    {itemCount}
+                  </span>
+                )}
+              </Link>
+            </div>
+            <div className="mt-auto border-t border-gray-100 p-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))]">
+              <a
+                href="tel:+2250757330000"
+                className="flex items-center justify-center gap-2.5 no-underline bg-[#1A1614] text-white text-[13px] font-semibold tracking-wide h-12 rounded-sm"
+              >
+                <Phone size={16} /> Appeler le service client
+              </a>
             </div>
           </div>
-        )}
-      </nav>
+        </div>
+      )}
     </>
   );
 }
+
+const MENU_LINKS = [
+  { href: "/shop", label: "Boutique" },
+  { href: "/#news", label: "Nouveautés" },
+  { href: "/#featured", label: "Sélection" },
+  { href: "/downloads", label: "Application" },
+];

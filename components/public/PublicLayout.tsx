@@ -5,10 +5,19 @@ import Navbar from "@/components/public/Navbar";
 import PublicPopupLoader from "@/components/public/PublicPopupLoader";
 import Link from "next/link";
 import { Home, Search, ShoppingBag, User } from "lucide-react";
+import { usePathname } from "next/navigation";
 import { useCart } from "@/lib/CartContext";
+
+const NAV_ITEMS = [
+  { href: "/", label: "Accueil", icon: Home },
+  { href: "/shop", label: "Shop", icon: Search },
+  { href: "/cart", label: "Panier", icon: ShoppingBag },
+  { href: "/compte", label: "Compte", icon: User },
+] as const;
 
 export default function PublicLayout({ children }: { children: React.ReactNode }) {
   const { cart } = useCart();
+  const pathname = usePathname() || "/";
   const itemCount = cart.reduce((sum, item) => sum + item.qty, 0);
 
   return (
@@ -17,32 +26,34 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
       <PublicPopupLoader />
       <main className="flex-1 w-full max-w-full overflow-x-hidden">{children}</main>
 
-      {/* MOBILE BOTTOM NAV */}
-      <div className="md:hidden fixed bottom-0 left-0 right-0 bg-white/96 backdrop-blur-[20px] border-t border-black/5 z-[900] flex justify-around p-1.5 pb-[env(safe-area-inset-bottom,8px)]">
-        <Link href="/" className="flex flex-col items-center gap-1 text-[#1A1614] no-underline">
-          <Home size={20} strokeWidth={1.5} />
-          <span className="text-[9px] font-bold tracking-widest uppercase">ACCUEIL</span>
-        </Link>
-        <Link href="/shop" className="flex flex-col items-center gap-1 text-[#666] no-underline">
-          <Search size={20} strokeWidth={1.5} />
-          <span className="text-[9px] font-bold tracking-widest uppercase">SHOP</span>
-        </Link>
-        <Link href="/cart" className="flex flex-col items-center gap-1 text-[#666] no-underline">
-          <div className="relative">
-            <ShoppingBag size={20} strokeWidth={1.5} />
-            {itemCount > 0 && (
-              <span className="absolute -top-1 -right-1.5 bg-[#1A1614] text-white text-[8px] w-[15px] h-[15px] rounded-full flex items-center justify-center font-bold border-2 border-white">
-                {itemCount}
+      {/* MOBILE BOTTOM NAV — hauteur fixe (--public-nav-h) + zone de securite iPhone,
+          pour que les barres d'achat fixes se posent juste au-dessus. */}
+      <nav
+        aria-label="Navigation principale"
+        className="md:hidden fixed bottom-0 left-0 right-0 bg-white/96 backdrop-blur-[20px] border-t border-black/5 z-[900] flex justify-around pb-[env(safe-area-inset-bottom)]"
+      >
+        {NAV_ITEMS.map(({ href, label, icon: Icon }) => {
+          const active = href === "/" ? pathname === "/" : pathname.startsWith(href);
+          return (
+            <Link
+              key={href}
+              href={href}
+              aria-current={active ? "page" : undefined}
+              className={`flex h-[var(--public-nav-h)] flex-1 flex-col items-center justify-center gap-1 no-underline transition-colors ${active ? "text-[#D4541C]" : "text-[#666]"}`}
+            >
+              <span className="relative">
+                <Icon size={20} strokeWidth={active ? 2 : 1.5} />
+                {href === "/cart" && itemCount > 0 && (
+                  <span className="absolute -top-1.5 -right-2.5 bg-[#D4541C] text-white text-[9px] min-w-[17px] h-[17px] px-1 rounded-full flex items-center justify-center font-bold border-2 border-white">
+                    {itemCount > 99 ? "99+" : itemCount}
+                  </span>
+                )}
               </span>
-            )}
-          </div>
-          <span className="text-[9px] font-bold tracking-widest uppercase">PANIER</span>
-        </Link>
-        <Link href="/compte" className="flex flex-col items-center gap-1 text-[#666] no-underline">
-          <User size={20} strokeWidth={1.5} />
-          <span className="text-[9px] font-bold tracking-widest uppercase">COMPTE</span>
-        </Link>
-      </div>
+              <span className="text-[9px] font-bold tracking-widest uppercase">{label}</span>
+            </Link>
+          );
+        })}
+      </nav>
 
       {/* FOOTER */}
       <footer className="mt-auto md:pb-0 pb-20 w-full">

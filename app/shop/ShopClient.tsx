@@ -9,6 +9,13 @@ import { Product, Category } from "@/lib/types";
 import ProductCard from "@/components/public/ProductCard";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
+// Libelles affiches dans le declencheur du tri (sinon la valeur brute « newest » apparait).
+const SORT_LABELS: Record<string, string> = {
+  newest: "NOUVEAUTÉS",
+  "price-asc": "PRIX CROISSANT",
+  "price-desc": "PRIX DÉCROISSANT",
+};
+
 export default function ShopClient({ initialProducts, categories }: { 
   initialProducts: Product[], 
   categories: Category[] 
@@ -96,8 +103,9 @@ export default function ShopClient({ initialProducts, categories }: {
             >
               <SlidersHorizontal size={16} /> FILTRER
             </button>
-            <Select 
-              value={sortBy} 
+            <Select
+              items={SORT_LABELS}
+              value={sortBy}
               onValueChange={(val) => { if (val) { setSortBy(val); setCurrentPage(1); } }}
             >
               <SelectTrigger className="border-none bg-transparent shadow-none text-[11px] font-semibold tracking-wider uppercase focus:ring-0 w-auto gap-2 p-0 h-auto">

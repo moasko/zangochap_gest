@@ -84,10 +84,19 @@ export default function ProductDetailClient({ product }: { product: any }) {
   }, [currentVariant, product, qty, router, flagMissingSelection]);
 
   return (
-    <div className="max-w-[1440px] relative mx-auto px-4 md:px-10 py-[10px] pb-28 sm:pb-10 animate-[fadeUp_0.5s_ease] font-body w-full">
-      {/* BREADCRUMB */}
+    <div className="max-w-[1440px] relative mx-auto px-4 md:px-10 py-[10px] pb-40 sm:pb-10 animate-[fadeUp_0.5s_ease] font-body w-full">
+      {/* RETOUR — revient a la page precedente (liste filtree, recherche...) quand elle existe */}
       <div className="mb-2.5">
-        <Link href="/" className="no-underline text-[#999] text-[12px] inline-flex items-center gap-1 font-medium tracking-wider transition-colors hover:text-[#1A1614]">
+        <Link
+          href="/shop"
+          onClick={(e) => {
+            if (window.history.length > 1) {
+              e.preventDefault();
+              router.back();
+            }
+          }}
+          className="no-underline text-[#777] text-[12px] inline-flex items-center gap-1 font-medium tracking-wider min-h-9 transition-colors hover:text-[#1A1614]"
+        >
           <ChevronLeft size={14} /> Retour
         </Link>
       </div>
@@ -218,7 +227,7 @@ export default function ProductDetailClient({ product }: { product: any }) {
             )}
 
             {/* PURCHASE ACTIONS */}
-            <div className="fixed bottom-10 left-0 right-0 bg-white/95 backdrop-blur-md border-t border-[#f0f0f0] p-4 z-40 flex flex-row gap-3 shadow-[0_-10px_30px_rgba(0,0,0,0.05)] sm:static sm:p-0 sm:border-0 sm:shadow-none sm:bg-transparent sm:backdrop-blur-none sm:z-auto sm:mb-8 sm:flex-row sm:gap-3">
+            <div className="fixed bottom-[calc(var(--public-nav-h)+env(safe-area-inset-bottom))] left-0 right-0 bg-white/95 backdrop-blur-md border-t border-[#f0f0f0] px-4 py-3 z-40 flex flex-row gap-3 shadow-[0_-10px_30px_rgba(0,0,0,0.05)] sm:static sm:p-0 sm:border-0 sm:shadow-none sm:bg-transparent sm:backdrop-blur-none sm:z-auto sm:mb-8 sm:flex-row sm:gap-3">
               <button
                 className={`flex-1 h-[54px] sm:h-[52px] text-white text-[10px] xs:text-[11px] sm:text-[12px] font-semibold tracking-[0.1em] sm:tracking-[0.15em] flex items-center justify-center gap-1.5 sm:gap-2.5 transition-all duration-350 ease-out active:scale-95 ${added ? 'bg-[#2D8A4E]' : 'bg-[#1A1614] hover:bg-[#333] hover:-translate-y-0.5 hover:shadow-lg disabled:opacity-50 disabled:cursor-not-allowed disabled:translate-y-0'}`}
                 onClick={handleAddToCart}

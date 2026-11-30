@@ -36,18 +36,9 @@ export default function HomeClient({ products, categories, latestPromo, cms }: {
     return selected.slice(0, 8);
   }, [categories, content.featuredCategoryIds]);
 
-  const containerVars = {
-    hidden: { opacity: 0 },
-    visible: {
-      opacity: 1,
-      transition: { staggerChildren: 0.1 }
-    }
-  };
-
-  const itemVars = {
-    hidden: { opacity: 0, y: 20 },
-    visible: { opacity: 1, y: 0 }
-  };
+  // Les grilles sont rendues visibles d'emblee : les anciennes animations « a l'apparition »
+  // (opacity 0 jusqu'au defilement) laissaient des zones blanches pendant 1 a 2 s sur mobile.
+  const collectionsShown = content.collectionsEnabled && (content.collectionsList || []).length > 0;
 
   return (
     <div className="bg-white w-full overflow-x-clip font-body">
@@ -107,21 +98,15 @@ export default function HomeClient({ products, categories, latestPromo, cms }: {
       </section>
 
       {content.categoriesEnabled && featuredCategories.length > 0 && (
-        <section className="max-w-[1300px] mx-auto px-5 py-10 md:py-[54px]">
+        <section id={collectionsShown ? undefined : "featured"} className="max-w-[1300px] mx-auto px-5 py-10 md:py-[54px] scroll-mt-24">
           <div className="mb-7 text-center">
             <span className="text-[9px] md:text-[10px] font-extrabold tracking-[0.3em] text-[#D4541C] block mb-2 uppercase">{content.categoriesEyebrow}</span>
             <h2 className="font-display text-[26px] md:text-[32px] font-bold text-[#1A1614] uppercase">{content.categoriesTitle}</h2>
             <p className="mt-3 text-[14px] text-[#777] max-w-[620px] mx-auto">{content.categoriesDescription}</p>
           </div>
-          <motion.div
-            variants={containerVars}
-            initial="hidden"
-            whileInView="visible"
-            viewport={{ once: true }}
-            className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 md:gap-4"
-          >
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 md:gap-4">
             {featuredCategories.map((category) => (
-              <motion.div key={category.id} variants={itemVars}>
+              <div key={category.id}>
                 <Link
                   href={`/shop?category=${encodeURIComponent(category.name)}`}
                   className="group relative flex min-h-[120px] flex-col justify-between overflow-hidden rounded-sm border border-[#ECE8E2] bg-white p-5 text-[#1A1614] transition-all hover:border-[#D4541C]"
@@ -141,18 +126,15 @@ export default function HomeClient({ products, categories, latestPromo, cms }: {
                     </span>
                   </div>
                 </Link>
-              </motion.div>
+              </div>
             ))}
-          </motion.div>
+          </div>
         </section>
       )}
 
 
-
-
-
-      {content.collectionsEnabled && (
-        <section className="max-w-[1300px] mx-auto px-5 py-10 md:py-[60px]">
+      {collectionsShown && (
+        <section id="featured" className="max-w-[1300px] mx-auto px-5 py-10 md:py-[60px] scroll-mt-24">
           <div className="mb-8 md:mb-10 text-center">
             <span className="text-[9px] md:text-[10px] font-extrabold tracking-[0.3em] text-[#D4541C] block mb-2 md:mb-3 uppercase">{content.collectionsEyebrow}</span>
             <h2 className="font-display text-[26px] md:text-[32px] font-bold text-[#1A1614] mb-2 md:mb-3 uppercase">{content.collectionsTitle}</h2>
@@ -188,51 +170,37 @@ export default function HomeClient({ products, categories, latestPromo, cms }: {
       )}
 
       {content.flashEnabled && flashSales.length > 0 && (
-        <section className="max-w-[1300px] mx-auto px-6 py-[60px]">
-          <div className="mb-10">
-            <div className="flex items-center gap-3 mb-3">
-              <Zap size={20} className="text-red-600 fill-red-600" />
-              <h2 className="font-display text-[32px] font-bold text-[#1A1614] leading-none uppercase">{content.flashTitle}</h2>
+        <section className="max-w-[1300px] mx-auto px-5 md:px-6 py-10 md:py-[60px]">
+          <div className="mb-8 md:mb-10">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-2 mb-3">
+              <span className="flex items-center gap-2">
+                <Zap size={20} className="text-red-600 fill-red-600 shrink-0" />
+                <h2 className="font-display text-[26px] md:text-[32px] font-bold text-[#1A1614] leading-none uppercase">{content.flashTitle}</h2>
+              </span>
               <CountdownTimer />
             </div>
-            <p className="text-[15px] text-[#777] max-w-[600px]">{content.flashDescription}</p>
+            <p className="text-[14px] md:text-[15px] text-[#777] max-w-[600px]">{content.flashDescription}</p>
           </div>
-          <motion.div
-            variants={containerVars}
-            initial="hidden"
-            whileInView="visible"
-            viewport={{ once: true }}
-            className="grid grid-cols-2 lg:grid-cols-4 gap-4 md:gap-8"
-          >
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-x-3 gap-y-8 md:gap-8">
             {flashSales.map((p: Product) => (
-              <motion.div key={p.id} variants={itemVars}>
-                <ProductCard p={p} />
-              </motion.div>
+              <ProductCard key={p.id} p={p} />
             ))}
-          </motion.div>
+          </div>
         </section>
       )}
 
       {content.newArrivalsEnabled && (
-        <section className="max-w-[1300px] mx-auto px-6 py-[60px]">
-          <div className="mb-10 text-center">
+        <section id="news" className="max-w-[1300px] mx-auto px-5 md:px-6 py-10 md:py-[60px] scroll-mt-24">
+          <div className="mb-8 md:mb-10 text-center">
             <span className="text-[10px] font-extrabold tracking-[0.3em] text-[#D4541C] block mb-3 uppercase">{content.newArrivalsEyebrow}</span>
-            <h2 className="font-display text-[32px] font-bold text-[#1A1614] mb-3 uppercase">{content.newArrivalsTitle}</h2>
-            <p className="text-[15px] text-[#777] max-w-[600px] mx-auto">{content.newArrivalsDescription}</p>
+            <h2 className="font-display text-[26px] md:text-[32px] font-bold text-[#1A1614] mb-3 uppercase">{content.newArrivalsTitle}</h2>
+            <p className="text-[14px] md:text-[15px] text-[#777] max-w-[600px] mx-auto">{content.newArrivalsDescription}</p>
           </div>
-          <motion.div
-            variants={containerVars}
-            initial="hidden"
-            whileInView="visible"
-            viewport={{ once: true }}
-            className="grid grid-cols-2 lg:grid-cols-4 gap-4 md:gap-8"
-          >
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-x-3 gap-y-8 md:gap-8">
             {newArrivals.map((p: Product) => (
-              <motion.div key={p.id} variants={itemVars}>
-                <ProductCard p={p} />
-              </motion.div>
+              <ProductCard key={p.id} p={p} />
             ))}
-          </motion.div>
+          </div>
           <div className="mt-10 flex justify-center">
             <Link href="/shop" className="inline-block px-12 py-4 border-[1.5px] border-[#1A1614] text-[#1A1614] font-extrabold text-[12px] tracking-[0.2em] transition-all hover:bg-[#1A1614] hover:text-white uppercase">
               {content.catalogButtonLabel}
@@ -273,7 +241,7 @@ function CountdownTimer() {
   }, []);
 
   return (
-    <div className="flex items-center gap-1.5 ml-3">
+    <div className="flex items-center gap-1.5 md:ml-3" aria-label="Temps restant aujourd'hui">
       <div className="bg-[#1A1614] text-white px-2 py-1 text-[11px] font-extrabold rounded-sm min-w-[28px] text-center">
         {String(time.h).padStart(2, "0")}
       </div>

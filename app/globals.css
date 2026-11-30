@@ -17,6 +17,8 @@
    Desktop-first avec fallback mobile
    ============================================ */
 :root {
+  /* Hauteur de la navigation mobile de la boutique (hors zone de securite). */
+  --public-nav-h: 3.5rem;
   --orange: #D4541C;
   --orange-dark: #B33D0E;
   --orange-soft: #F4E4D7;
