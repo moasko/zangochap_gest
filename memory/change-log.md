@@ -1,5 +1,9 @@
 # Journal de mémoire IA
 
+## 2026-12-04 — Type de stock par produit (T-031)
+
+- Champ `Product.stockMode` (`MANAGED` par défaut, `ALWAYS_AVAILABLE`, `BLOCKING`), libellés dans `modules/products/stock-mode.ts`, choix sur la fiche produit, badge, filtre `?stockMode=` et modification en masse (`bulkUpdateProductStockMode`) dans la liste. Chaque changement est tracé dans `DeveloperAuditLog` (action `product.stock_mode.change`). Le mode n'agit pas encore sur les commandes (T-032). SQL `prisma/manual-migrations/add_product_stock_mode.sql` à appliquer avant le déploiement ; non appliqué au 04/12. Raison : demande client du 30/11.
+
 ## 2026-10-26 — API mobile v1.1.1
 
 - Ruptures commandables, retrait en boutique refusé, comptes clients (`modules/mobile-api/customer.ts`, routes `auth/*`, `me`, `me/orders`). Raison : demande du propriétaire pour la mise à jour 1.1.1 de l'app.

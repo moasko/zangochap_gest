@@ -10,6 +10,13 @@ import { getOrCreateDefaultWarehouse } from "@/modules/orders/helpers";
 import { syncProductStock } from "@/lib/stock-sync";
 import { getBestAutomaticDiscount, validatePromoCode, CartItem } from "@/lib/promo-engine";
 import { setVariantWarehouseStock } from "@/modules/orders/actions/stock";
+import { recordDeveloperAudit } from "@/modules/developer/audit";
+import {
+  DEFAULT_STOCK_MODE,
+  STOCK_MODE_AUDIT_ACTION,
+  parseStockMode,
+  type StockModeValue,
+} from "@/modules/products/stock-mode";
 
 
 function slugify(text: string) {
@@ -29,6 +36,7 @@ export async function getProducts(filters?: {
   subCategory?: string;
   inStock?: boolean;
   outOfStock?: boolean;
+  stockMode?: string;
 }) {
   const where: any = {};
   if (filters?.search) {
@@ -46,6 +54,7 @@ export async function getProducts(filters?: {
   }
   if (filters?.outOfStock) where.stock = 0;
   if (filters?.inStock) where.stock = { gt: 0 };
+  if (filters?.stockMode) where.stockMode = parseStockMode(filters.stockMode);
 
   const products = await prisma.product.findMany({
     where,
@@ -109,6 +118,7 @@ export async function createProduct(data: {
   isPublished?: boolean;
   isFeatured?: boolean;
   isGift?: boolean;
+  stockMode?: string;
   variants: Array<{
     size: string;
     color: string;
@@ -123,6 +133,7 @@ export async function createProduct(data: {
   const session = await ensureAuth(["admin", "stock", "commercial"]);
   const canAssignCreator = ["admin", "developer"].includes(session.role?.toLowerCase());
   const creatorId = canAssignCreator && data.creatorId ? data.creatorId : session.id;
+  const stockMode = data.stockMode === undefined ? DEFAULT_STOCK_MODE : parseStockMode(data.stockMode);
 
   if (creatorId !== session.id) {
     const creator = await prisma.user.findFirst({
@@ -192,6 +203,7 @@ export async function createProduct(data: {
       status: data.isPublished === false ? 'DRAFT' : 'PUBLISHED',
       isFeatured: data.isFeatured ?? false,
       isGift: data.isGift ?? false,
+      stockMode,
       createdBy: { connect: { id: creatorId } },
       category: resolvedCategoryId ? { connect: { id: resolvedCategoryId } } : undefined,
       subCategory: resolvedSubCategoryId ? { connect: { id: resolvedSubCategoryId } } : undefined,
@@ -230,6 +242,10 @@ export async function createProduct(data: {
       }
     });
   }));
+
+  if (stockMode !== DEFAULT_STOCK_MODE) {
+    await recordStockModeChanges([{ id: product.id, name: product.name, from: null, to: stockMode }], "create");
+  }
 
   revalidatePath("/zangochap-manager/products");
   revalidatePath("/zangochap-manager/admin/settings/gifts");
@@ -559,6 +575,7 @@ export async function updateProduct(id: string, data: Partial<{
   isPublished: boolean;
   isFeatured: boolean;
   isGift: boolean;
+  stockMode: string;
   variants?: Array<{ id?: string; size: string; color: string; image?: string | null; stock: number; location: string }>;
   images?: Array<{ name: string; dataUrl: string }>;
   warehouseId?: string;
@@ -580,6 +597,20 @@ export async function updateProduct(id: string, data: Partial<{
   if (data.price !== undefined) updateData.price = new Prisma.Decimal(data.price);
   if (data.oldPrice !== undefined) updateData.oldPrice = data.oldPrice ? new Prisma.Decimal(data.oldPrice) : null;
   if (data.isPublished !== undefined) updateData.status = data.isPublished ? 'PUBLISHED' : 'DRAFT';
+
+  let stockModeChange: { id: string; name: string; from: StockModeValue; to: StockModeValue } | null = null;
+  if (data.stockMode !== undefined) {
+    const nextMode = parseStockMode(data.stockMode);
+    updateData.stockMode = nextMode;
+    const current = await prisma.product.findUnique({
+      where: { id },
+      select: { id: true, name: true, stockMode: true },
+    });
+    if (!current) throw new Error("Produit introuvable.");
+    if (current.stockMode !== nextMode) {
+      stockModeChange = { id: current.id, name: current.name, from: current.stockMode, to: nextMode };
+    }
+  }
 
   if (data.creatorId !== undefined && ["admin", "developer"].includes(session.role?.toLowerCase())) {
     const creator = await prisma.user.findFirst({
@@ -764,10 +795,68 @@ export async function updateProduct(id: string, data: Partial<{
     await syncProductStock(id);
   }
 
+  if (stockModeChange) {
+    await recordStockModeChanges([stockModeChange], "form");
+  }
+
   revalidatePath("/zangochap-manager/products");
   revalidatePath("/zangochap-manager/admin/settings/gifts");
   revalidatePath("/");
   return { success: true };
+}
+
+// ============ TYPE DE STOCK (T-031) ============
+type StockModeChangeSource = "create" | "form" | "bulk";
+
+// Une ligne d'audit par produit : qui (session), quand, ancien et nouveau type.
+async function recordStockModeChanges(
+  changes: Array<{ id: string; name: string; from: StockModeValue | null; to: StockModeValue }>,
+  source: StockModeChangeSource,
+) {
+  for (const change of changes) {
+    await recordDeveloperAudit(STOCK_MODE_AUDIT_ACTION, "success", {
+      productId: change.id,
+      productName: change.name,
+      from: change.from,
+      to: change.to,
+      source,
+    });
+  }
+}
+
+const MAX_BULK_STOCK_MODE = 500;
+
+export async function bulkUpdateProductStockMode(productIds: string[], stockMode: string) {
+  await ensureAuth(["admin", "stock", "commercial"]);
+  const nextMode = parseStockMode(stockMode);
+  const ids = Array.from(new Set((productIds || []).filter((id) => typeof id === "string" && id)));
+  if (ids.length === 0) throw new Error("Aucun produit sélectionné.");
+  if (ids.length > MAX_BULK_STOCK_MODE) {
+    throw new Error(`Sélectionnez au plus ${MAX_BULK_STOCK_MODE} produits à la fois.`);
+  }
+
+  const changed = await prisma.$transaction(async (tx) => {
+    const products = await tx.product.findMany({
+      where: { id: { in: ids }, stockMode: { not: nextMode } },
+      select: { id: true, name: true, stockMode: true },
+    });
+    if (products.length > 0) {
+      await tx.product.updateMany({
+        where: { id: { in: products.map((p) => p.id) } },
+        data: { stockMode: nextMode },
+      });
+    }
+    return products;
+  });
+
+  await recordStockModeChanges(
+    changed.map((p) => ({ id: p.id, name: p.name, from: p.stockMode, to: nextMode })),
+    "bulk",
+  );
+
+  revalidatePath("/zangochap-manager/products");
+  revalidatePath("/");
+  return { success: true, updated: changed.length, unchanged: ids.length - changed.length };
 }
 
 // Une URL d'image peut être partagée entre galeries, images de variantes et

@@ -25,6 +25,10 @@ export async function updateProduct(id: string, data: Parameters<typeof actions.
     return actions.updateProduct(id, data);
 }
 
+export async function bulkUpdateProductStockMode(productIds: string[], stockMode: string) {
+    return actions.bulkUpdateProductStockMode(productIds, stockMode);
+}
+
 export async function deleteProduct(id: string) {
     return actions.deleteProduct(id);
 }

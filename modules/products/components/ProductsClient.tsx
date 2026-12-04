@@ -4,7 +4,8 @@ import React, { useState, useMemo, useTransition, useEffect, startTransition, us
 import { TableCard, StatusBadge, EmptyState, DetailCard, SectionLabel, StatCard, LocationBadge } from "@/components/UI";
 import Modal from "@/components/Modal";
 import { useToast } from "@/components/Toast";
-import { updateProductVariants, markProductSent, deleteProduct, updateProduct, createProduct, fixAllProductStocks } from "@/modules/products/actions";
+import { updateProductVariants, markProductSent, deleteProduct, updateProduct, createProduct, fixAllProductStocks, bulkUpdateProductStockMode } from "@/modules/products/actions";
+import { STOCK_MODES, STOCK_MODE_LABELS, STOCK_MODE_DESCRIPTIONS, isStockMode, type StockModeValue } from "@/modules/products/stock-mode";
 import { formatPrice, formatDay, CATEGORIES } from "@/lib/constants";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Plus, Eye, Package, Trash2, Minus, Search, X, ChevronLeft, ChevronRight, RefreshCw, Copy, Edit3, Box, Maximize, LayoutDashboard, AlertTriangle, MapPin, Save, Edit2, Warehouse, Check, ChevronsUpDown } from "lucide-react";
@@ -18,6 +19,26 @@ import { reloadOnStaleServerAction } from "@/lib/stale-server-action";
 
 const PRODUCTS_PER_PAGE = 30;
 const PRODUCTS_PAGE_STORAGE_KEY = 'zango-products-last-page';
+
+// T-031 : couleurs du badge par type de stock.
+const STOCK_MODE_BADGE: Record<StockModeValue, { bg: string; color: string }> = {
+  MANAGED: { bg: 'var(--cream-2)', color: 'var(--brown)' },
+  ALWAYS_AVAILABLE: { bg: 'var(--blue-soft)', color: 'var(--blue)' },
+  BLOCKING: { bg: 'var(--red-soft)', color: 'var(--red)' },
+};
+
+function StockModeBadge({ mode }: { mode: unknown }) {
+  const value: StockModeValue = isStockMode(mode) ? mode : 'MANAGED';
+  const style = STOCK_MODE_BADGE[value];
+  return (
+    <span
+      title={STOCK_MODE_DESCRIPTIONS[value]}
+      style={{ display: 'inline-block', fontSize: 10, padding: '2px 8px', borderRadius: 10, fontWeight: 700, whiteSpace: 'nowrap', background: style.bg, color: style.color }}
+    >
+      {STOCK_MODE_LABELS[value]}
+    </span>
+  );
+}
 
 interface ProductsClientProps {
   initialProducts: any[];
@@ -36,6 +57,11 @@ export default function ProductsClient({ initialProducts, user, totalCount, oosC
 
   const [filter, setFilter] = useState(searchParams.get('filter') || 'all');
   const [search, setSearch] = useState(searchParams.get('q') || '');
+  const initialStockModeFilter = searchParams.get('stockMode');
+  const [stockModeFilter, setStockModeFilter] = useState<string>(isStockMode(initialStockModeFilter) ? initialStockModeFilter : 'all');
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [bulkStockMode, setBulkStockMode] = useState<StockModeValue>('MANAGED');
+  const [isBulkSaving, setIsBulkSaving] = useState(false);
   const [debouncedSearch, setDebouncedSearch] = useState(search);
 
   const currentPage = serverPage;
@@ -65,9 +91,15 @@ export default function ProductsClient({ initialProducts, user, totalCount, oosC
     const params = new URLSearchParams(searchParams.toString());
     if (filter !== 'all') params.set('filter', filter); else params.delete('filter');
     if (debouncedSearch) params.set('q', debouncedSearch); else params.delete('q');
+    if (stockModeFilter !== 'all') params.set('stockMode', stockModeFilter); else params.delete('stockMode');
     params.set('page', '1');
     router.push(`?${params.toString()}`);
-  }, [filter, debouncedSearch, router]);
+  }, [filter, debouncedSearch, stockModeFilter, router]);
+
+  // La sélection ne porte que sur la page affichée : on la vide quand la liste change.
+  useEffect(() => {
+    setSelectedIds(new Set());
+  }, [initialProducts]);
 
   const goToPage = (page: number) => {
     const params = new URLSearchParams(searchParams.toString());
@@ -82,7 +114,7 @@ export default function ProductsClient({ initialProducts, user, totalCount, oosC
     if (didRestorePage.current) return;
     didRestorePage.current = true;
     // Une URL explicite (page / filtre / recherche) a toujours la priorite.
-    if (searchParams.get('page') || searchParams.get('filter') || searchParams.get('q')) return;
+    if (searchParams.get('page') || searchParams.get('filter') || searchParams.get('q') || searchParams.get('stockMode')) return;
     try {
       const saved = parseInt(localStorage.getItem(PRODUCTS_PAGE_STORAGE_KEY) || '', 10);
       if (saved > 1 && saved <= totalPages) {
@@ -97,13 +129,49 @@ export default function ProductsClient({ initialProducts, user, totalCount, oosC
   // On ne memorise que la pagination du catalogue principal (sans filtre ni recherche).
   useEffect(() => {
     try {
-      if (filter === 'all' && !debouncedSearch) {
+      if (filter === 'all' && !debouncedSearch && stockModeFilter === 'all') {
         localStorage.setItem(PRODUCTS_PAGE_STORAGE_KEY, String(currentPage));
       }
     } catch { /* localStorage indisponible */ }
-  }, [currentPage, filter, debouncedSearch]);
+  }, [currentPage, filter, debouncedSearch, stockModeFilter]);
 
   const paginatedProducts = initialProducts;
+  const allSelected = paginatedProducts.length > 0 && paginatedProducts.every((p: { id: string }) => selectedIds.has(p.id));
+
+  const toggleSelected = (id: string) => {
+    setSelectedIds(prev => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id); else next.add(id);
+      return next;
+    });
+  };
+
+  const toggleAll = () => {
+    setSelectedIds(allSelected ? new Set() : new Set(paginatedProducts.map((p: { id: string }) => p.id)));
+  };
+
+  const applyBulkStockMode = async () => {
+    const ids = Array.from(selectedIds);
+    if (ids.length === 0) return;
+    if (!confirm(`Appliquer le type « ${STOCK_MODE_LABELS[bulkStockMode]} » à ${ids.length} produit(s) ?`)) return;
+    setIsBulkSaving(true);
+    try {
+      const res = await bulkUpdateProductStockMode(ids, bulkStockMode);
+      showToast(
+        res.updated > 0
+          ? `${res.updated} produit(s) passé(s) en « ${STOCK_MODE_LABELS[bulkStockMode]} »${res.unchanged ? ` · ${res.unchanged} déjà à ce type` : ''}`
+          : 'Ces produits avaient déjà ce type',
+        'success'
+      );
+      setSelectedIds(new Set());
+      router.refresh();
+    } catch (e: unknown) {
+      if (reloadOnStaleServerAction(e)) return;
+      showToast(e instanceof Error && e.message ? e.message : 'Erreur', 'error');
+    } finally {
+      setIsBulkSaving(false);
+    }
+  };
 
   // Stats (some might be approximate if only looking at current page, but oosCount is passed from server)
   const low = initialProducts.filter(p => {
@@ -200,6 +268,18 @@ export default function ProductsClient({ initialProducts, user, totalCount, oosC
               {f.label}
             </button>
           ))}
+          <select
+            className="field-input"
+            aria-label="Filtrer par type de stock"
+            value={stockModeFilter}
+            onChange={e => setStockModeFilter(e.target.value)}
+            style={{ height: 34, width: 'auto', fontSize: 12, fontWeight: 600, borderRadius: 10, padding: '0 10px' }}
+          >
+            <option value="all">Tous les types de stock</option>
+            {STOCK_MODES.map(mode => (
+              <option key={mode} value={mode}>{STOCK_MODE_LABELS[mode]}</option>
+            ))}
+          </select>
           <div className="filter-spacer" />
           <button className="btn-secondary" onClick={() => router.refresh()} title="Actualiser" style={{ padding: '8px 10px' }}>
             <RefreshCw size={14} />
@@ -208,6 +288,31 @@ export default function ProductsClient({ initialProducts, user, totalCount, oosC
             <Plus size={14} /> Nouveau produit
           </a>
         </div>
+
+        {/* MODIFICATION EN MASSE DU TYPE DE STOCK (T-031) */}
+        {selectedIds.size > 0 && (
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', padding: '10px 14px', marginBottom: 14, borderRadius: 12, border: '1px solid var(--line)', background: 'var(--cream)' }}>
+            <strong style={{ fontSize: 13 }}>{selectedIds.size} produit(s) sélectionné(s)</strong>
+            <span className="cell-muted" style={{ fontSize: 12 }}>Type de stock :</span>
+            <select
+              className="field-input"
+              aria-label="Type de stock à appliquer"
+              value={bulkStockMode}
+              onChange={e => setBulkStockMode(e.target.value as StockModeValue)}
+              style={{ height: 34, width: 'auto', fontSize: 12, fontWeight: 600, borderRadius: 10, padding: '0 10px' }}
+            >
+              {STOCK_MODES.map(mode => (
+                <option key={mode} value={mode}>{STOCK_MODE_LABELS[mode]}</option>
+              ))}
+            </select>
+            <button className="btn-orange" onClick={applyBulkStockMode} disabled={isBulkSaving}>
+              <Check size={14} /> {isBulkSaving ? 'Application...' : 'Appliquer'}
+            </button>
+            <button className="btn-secondary" onClick={() => setSelectedIds(new Set())} disabled={isBulkSaving}>
+              Annuler la sélection
+            </button>
+          </div>
+        )}
 
         {/* TABLE */}
         <TableCard title="Catalogue" meta={`${totalCount} produit(s) · Page ${currentPage}/${totalPages}`}>
@@ -218,6 +323,15 @@ export default function ProductsClient({ initialProducts, user, totalCount, oosC
               <table>
                 <thead>
                   <tr>
+                    <th style={{ width: 36 }}>
+                      <input
+                        type="checkbox"
+                        aria-label="Sélectionner tous les produits de la page"
+                        checked={allSelected}
+                        onChange={toggleAll}
+                        className="accent-[#D4541C]"
+                      />
+                    </th>
                     <th>Produit</th>
                     <th>Prix</th>
                     <th>Promo</th>
@@ -225,12 +339,22 @@ export default function ProductsClient({ initialProducts, user, totalCount, oosC
                     <th>Emplacement</th>
                     <th>Fournisseur</th>
                     <th>Stock</th>
+                    <th>Type de stock</th>
                     <th></th>
                   </tr>
                 </thead>
                 <tbody>
                   {paginatedProducts.map(p => (
                     <tr key={p.id}>
+                      <td>
+                        <input
+                          type="checkbox"
+                          aria-label={`Sélectionner ${p.name}`}
+                          checked={selectedIds.has(p.id)}
+                          onChange={() => toggleSelected(p.id)}
+                          className="accent-[#D4541C]"
+                        />
+                      </td>
                       <td>
                         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
                           <div
@@ -285,6 +409,7 @@ export default function ProductsClient({ initialProducts, user, totalCount, oosC
                           );
                         })()}
                       </td>
+                      <td><StockModeBadge mode={p.stockMode} /></td>
                       <td>
                         <div className="row-actions">
                           <button className="action-btn" title="Détail" onClick={() => setSelectedProduct(p)}>
@@ -430,6 +555,7 @@ export default function ProductsClient({ initialProducts, user, totalCount, oosC
           supplier: product.supplier?.name || product.supplier || "",
           location: product.location,
           lowStockThreshold: product.lowStockThreshold,
+          stockMode: isStockMode(product.stockMode) ? product.stockMode : undefined,
           variants: (product.variants || []).map((v: any) => ({
             size: v.size,
             color: v.color,
@@ -505,6 +631,10 @@ function ProductDetailModal({ product: p, onClose, onEditVariants, onShowImage }
           <div className="detail-item-box">
             <label>Matière</label>
             <div className="detail-val">{p.material || '—'}</div>
+          </div>
+          <div className="detail-item-box">
+            <label>Type de stock</label>
+            <div className="detail-val"><StockModeBadge mode={p.stockMode} /></div>
           </div>
           <div className="detail-item-box">
             <label>Stock Total</label>

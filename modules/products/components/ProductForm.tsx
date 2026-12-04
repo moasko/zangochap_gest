@@ -1,6 +1,14 @@
 "use client";
 
 import React, { useState, useRef } from "react";
+import {
+  DEFAULT_STOCK_MODE,
+  STOCK_MODES,
+  STOCK_MODE_DESCRIPTIONS,
+  STOCK_MODE_LABELS,
+  isStockMode,
+  type StockModeValue,
+} from "@/modules/products/stock-mode";
 import { X, RefreshCcw, Save, Sparkles, Warehouse, Check, ChevronsUpDown, Plus, Image as ImageIcon, Upload, Link as LinkIcon, Clipboard } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -204,6 +212,9 @@ export default function ProductForm({
   const [isUnpublished, setIsUnpublished] = useState(initialData ? initialData.status !== 'PUBLISHED' : false);
   const [isFeatured, setIsFeatured] = useState(initialData?.isFeatured ?? false);
   const [isGift, setIsGift] = useState(initialData?.isGift ?? defaultIsGift);
+  const [stockMode, setStockMode] = useState<StockModeValue>(
+    isStockMode(initialData?.stockMode) ? initialData.stockMode : DEFAULT_STOCK_MODE
+  );
 
   // -- Handlers --
   const addImageFiles = async (files: File[]) => {
@@ -428,6 +439,7 @@ export default function ProductForm({
       isPublished: !isUnpublished,
       isFeatured,
       isGift,
+      stockMode,
       variants: finalVariants,
       images: initialData || images.length > 0 ? images : undefined,
       emoji: initialData?.emoji || "📦",
@@ -1003,6 +1015,37 @@ export default function ProductForm({
                   </label>
                   <p className="text-[10px] text-[#6B4838] mt-2">Le prix sera automatiquement fixé à 0 F.</p>
                 </div>
+              </div>
+            </div>
+
+            {/* CARD: TYPE DE STOCK (T-031) */}
+            <div className="bg-white border border-[#E8DDD0] rounded-xl overflow-hidden shadow-sm">
+              <div className="px-6 py-4 border-b border-[#F8F5F2] bg-[#FDFCFB]">
+                <h2 className="font-bold text-[#1A1410]">Type de stock</h2>
+              </div>
+              <div className="p-6 space-y-2" role="radiogroup" aria-label="Type de stock">
+                {STOCK_MODES.map(mode => (
+                  <label
+                    key={mode}
+                    className={cn(
+                      "flex items-start gap-3 p-3 rounded-lg border-2 cursor-pointer transition-all",
+                      stockMode === mode ? "border-[#D4541C]/40 bg-[#FAF6F1]" : "border-transparent hover:bg-[#FAF6F1]"
+                    )}
+                  >
+                    <input
+                      type="radio"
+                      name="stockMode"
+                      value={mode}
+                      checked={stockMode === mode}
+                      onChange={() => setStockMode(mode)}
+                      className="accent-[#D4541C] w-4 h-4 mt-0.5 shrink-0"
+                    />
+                    <div className="flex-1">
+                      <p className="text-[13px] font-bold text-[#1A1410]">{STOCK_MODE_LABELS[mode]}</p>
+                      <p className="text-[11px] text-[#6B4838]">{STOCK_MODE_DESCRIPTIONS[mode]}</p>
+                    </div>
+                  </label>
+                ))}
               </div>
             </div>
 
