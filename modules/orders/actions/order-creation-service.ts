@@ -9,6 +9,7 @@ import { notifyOrderCreatedWhatsApp } from "@/modules/whatsapp/send";
 import { autoAssignAtConfirmation } from "./auto-assign-on-confirm";
 import { triggerAutomations } from "@/modules/automations/engine";
 import { getExpeditionDayRange, isInExpeditionDay } from "../helpers/expedition-day";
+import { assertOrderLinesAvailable } from "@/modules/products/availability";
 
 function revalidatePath(path: string) {
   try { nextRevalidatePath(path); } catch { /* Preserve CLI compatibility of the existing creation action. */ }
@@ -125,8 +126,9 @@ export async function createOrderWithContext(data: OrderCreationInput, session: 
     ? buildRelayMarkerLine(relayPointName, data.deliveryNote)
     : data.deliveryNote;
 
-  // Process images & resolve product IDs. Rupture items remain orderable:
-  // they are collected/restocked before packing decrements stock.
+  // Process images & resolve product IDs. Rupture items remain orderable
+  // (collected/restocked before packing decrements stock), except products in
+  // "Stock bloquant" mode, checked inside the transaction below (T-032).
   const processedItems: ProcessedItem[] = [];
 
   for (const item of data.items) {
@@ -399,6 +401,13 @@ export async function createOrderWithContext(data: OrderCreationInput, session: 
             }
             giftDecision = 'PENDING';
           }
+        }
+
+        // T-032 : contrôle final du stock disponible (produits en mode « Stock bloquant »).
+        // Une reprogrammation poursuit une vente existante : la commande d'origine porte
+        // déjà le stock (réservé ou décrémenté), on ne la compte pas deux fois.
+        if (data.type !== 'Reprogrammé') {
+          await assertOrderLinesAvailable(tx, processedItems);
         }
 
         const createdOrder = await tx.order.create({

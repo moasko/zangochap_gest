@@ -17,6 +17,8 @@ interface ProductCardData {
   stock?: number;
   lowStockThreshold?: number | null;
   emoji?: string | null;
+  /** T-032 : produit en « Stock bloquant » dont le stock disponible est épuisé. */
+  soldOut?: boolean;
   variants: Array<{ stock?: number | null }>;
   images?: Array<{ dataUrl?: string | null; url?: string | null }>;
 }
@@ -29,6 +31,7 @@ export default function ProductCard({ product: p, onAdd, onPreview }: ProductCar
     : (p.stock || 0);
   
   const isOos = realStock === 0;
+  const isSoldOut = Boolean(p.soldOut);
   const isLow = realStock > 0 && realStock <= (p.lowStockThreshold || 5);
   const hasVariants = variants.length > 0;
   const image = getImageUrl(p.images?.[0]?.dataUrl || p.images?.[0]?.url);
@@ -111,7 +114,7 @@ export default function ProductCard({ product: p, onAdd, onPreview }: ProductCar
             fontWeight: 800, 
             textTransform: 'uppercase' 
           }}>
-            Rupture
+            {isSoldOut ? 'Épuisé' : 'Rupture'}
           </div>
         )}
       </div>
@@ -139,7 +142,7 @@ export default function ProductCard({ product: p, onAdd, onPreview }: ProductCar
             color: isOos ? 'var(--red)' : isLow ? 'var(--amber)' : 'var(--brown-soft)', 
             fontWeight: 700 
           }}>
-            {isOos ? 'RUPTURE' : isLow ? `STOCK BAS (${realStock})` : `STOCK: ${realStock}`}
+            {isSoldOut ? 'STOCK ÉPUISÉ' : isOos ? 'RUPTURE' : isLow ? `STOCK BAS (${realStock})` : `STOCK: ${realStock}`}
           </div>
         </div>
 
@@ -155,15 +158,19 @@ export default function ProductCard({ product: p, onAdd, onPreview }: ProductCar
             alignItems: 'center', 
             justifyContent: 'center', 
             gap: 6, 
-            height: 36 
+            height: 36,
+            ...(isSoldOut ? { opacity: 0.45, cursor: 'not-allowed' } : {}),
           }}
+          disabled={isSoldOut}
+          title={isSoldOut ? 'Stock bloquant : plus commandable tant que le stock disponible est à 0' : undefined}
           onClick={(e) => {
             e.stopPropagation();
+            if (isSoldOut) return;
             onAdd(p);
           }}
         >
-          {hasVariants ? 'Options' : 'Ajouter'}
-          <Plus size={14} />
+          {isSoldOut ? 'Stock épuisé' : hasVariants ? 'Options' : 'Ajouter'}
+          {!isSoldOut && <Plus size={14} />}
         </button>
       </div>
     </div>

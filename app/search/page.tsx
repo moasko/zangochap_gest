@@ -1,6 +1,7 @@
 import React from "react";
 import type { Metadata } from "next";
 import prisma from "@/lib/prisma";
+import { excludeBlockedProductsWhere } from "@/modules/products/availability";
 import PublicLayout from "@/components/public/PublicLayout";
 import {
   SITE_NAME,
@@ -53,8 +54,11 @@ export default async function SearchPage({
   const { q } = await searchParams;
   const query = q || "";
 
+  // T-032 : produits en « Stock bloquant » épuisés masqués.
+  const notBlocked = await excludeBlockedProductsWhere();
   const products = await prisma.product.findMany({
     where: {
+      ...notBlocked,
       AND: [
         {
           OR: [

@@ -5,6 +5,7 @@ import { z } from "zod";
 import prisma from "@/lib/prisma";
 import { getBestAutomaticDiscount, validatePromoCode, type CartItem } from "@/lib/promo-engine";
 import { createOrderWithContext } from "@/modules/orders/actions/order-creation-service";
+import { ProductUnavailableError, getProductAvailability } from "@/modules/products/availability";
 
 import { absoluteImage, publicProductWhere } from "./catalog";
 import { findZone } from "./delivery";
@@ -80,6 +81,8 @@ type ResolvedLine = {
   stock: number;
   qty: number;
   available: boolean;
+  /** Produit en « Stock bloquant » dont la quantité demandée dépasse le stock disponible (T-032). */
+  soldOut: boolean;
 };
 
 async function resolveLines(lines: z.infer<typeof lineSchema>[]): Promise<ResolvedLine[]> {
@@ -87,11 +90,28 @@ async function resolveLines(lines: z.infer<typeof lineSchema>[]): Promise<Resolv
     where: { ...publicProductWhere, id: { in: [...new Set(lines.map((line) => line.productId))] } },
     include: { variants: true, images: { orderBy: { position: "asc" } } },
   });
+  const availability = await getProductAvailability(products.map((p) => p.id));
+  // Quantité demandée par produit et par variante (plusieurs lignes peuvent viser la même).
+  const askedByProduct = new Map<string, number>();
+  const askedByVariant = new Map<string, number>();
+  for (const line of lines) {
+    askedByProduct.set(line.productId, (askedByProduct.get(line.productId) ?? 0) + line.qty);
+    if (line.variantId) askedByVariant.set(line.variantId, (askedByVariant.get(line.variantId) ?? 0) + line.qty);
+  }
   return lines.map((line) => {
     const product = products.find((p) => p.id === line.productId);
     const variant = product?.variants.find((v) => v.id === line.variantId) ?? (product && !line.variantId && product.variants.length === 0 ? null : undefined);
     const image = (product?.images.find((i) => i.id === product.mainImageId) ?? product?.images[0])?.url;
-    const stock = variant === null ? Math.max(0, product?.stock ?? 0) : Math.max(0, variant?.stock ?? 0);
+    const productAvailability = product ? availability.get(product.id) : undefined;
+    const blocking = Boolean(productAvailability?.blocking);
+    // Mode « Stock bloquant » : stock affiché = stock disponible (réservations déduites).
+    const stock = blocking
+      ? (variant ? productAvailability?.variants.get(variant.id) ?? 0 : productAvailability?.available ?? 0)
+      : variant === null ? Math.max(0, product?.stock ?? 0) : Math.max(0, variant?.stock ?? 0);
+    const soldOut = blocking && (
+      (askedByProduct.get(line.productId) ?? 0) > (productAvailability?.available ?? 0)
+      || (variant ? (askedByVariant.get(variant.id) ?? 0) > (productAvailability?.variants.get(variant.id) ?? 0) : false)
+    );
     return {
       key: line.key ?? `${line.productId}:${line.variantId ?? "default"}`,
       productId: line.productId,
@@ -105,8 +125,10 @@ async function resolveLines(lines: z.infer<typeof lineSchema>[]): Promise<Resolv
       stock,
       qty: line.qty,
       // Les articles en rupture restent commandables (collecte/reassort avant l'emballage,
-      // comme sur le site) : seul un produit retire ou une taille supprimee est indisponible.
-      available: Boolean(product) && variant !== undefined,
+      // comme sur le site) : seul un produit retire, une taille supprimee ou un produit
+      // en « Stock bloquant » epuise (T-032) est indisponible.
+      available: Boolean(product) && variant !== undefined && !soldOut,
+      soldOut,
     };
   });
 }
@@ -117,7 +139,11 @@ export async function validateCart(input: z.infer<typeof cartValidationSchema>) 
   const resolved = await resolveLines(input.lines);
   const lines = resolved.map((line, index) => {
     const clientPrice = input.lines[index].unitPrice;
-    const message = !line.available
+    const message = line.soldOut
+      ? line.stock > 0
+        ? `Stock limite : il n'en reste que ${line.stock}. Reduisez la quantite.`
+        : "Stock epuise : cet article n'est plus disponible."
+      : !line.available
       ? "Cet article n'est plus disponible."
       : clientPrice !== undefined && clientPrice !== line.unitPrice
         ? "Le prix a change."
@@ -190,6 +216,9 @@ async function createOnce(input: CreateOrderInput): Promise<CustomerOrder> {
   const lines = await resolveLines(input.lines);
   // Rupture acceptee (article collecte avant l'emballage) ; produit retire refuse.
   const unavailable = lines.find((line) => !line.available);
+  if (unavailable?.soldOut) {
+    throw new MobileApiError(`${unavailable.name} : stock epuise.`, 409, "OUT_OF_STOCK");
+  }
   if (unavailable) throw new MobileApiError(`${unavailable.name} n'est plus disponible.`, 409, "UNAVAILABLE");
 
   // Remise : code saisi (valide par le moteur), sinon meilleure remise automatique, comme sur le site.
@@ -234,7 +263,11 @@ async function createOnce(input: CreateOrderInput): Promise<CustomerOrder> {
       status: "TO_PROCESS",
     },
     null,
-  );
+  ).catch((error: unknown) => {
+    // Contrôle final en transaction (dernier article pris entre-temps) : erreur affichable.
+    if (error instanceof ProductUnavailableError) throw new MobileApiError(error.message, 409, "OUT_OF_STOCK");
+    throw error;
+  });
 
   // Marque la commande (origine + cle d'idempotence) pour les rejeux et le suivi interne.
   const created = await prisma.order.findUniqueOrThrow({ where: { id: order.id }, include: { items: true } });

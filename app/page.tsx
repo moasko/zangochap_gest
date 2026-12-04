@@ -1,6 +1,7 @@
 import React from "react";
 import type { Metadata } from "next";
 import prisma from "@/lib/prisma";
+import { excludeBlockedProductsWhere } from "@/modules/products/availability";
 import PublicLayout from "@/components/public/PublicLayout";
 import HomeClient from "./HomeClient";
 import { getHomeCmsContent } from "@/modules/cms/actions";
@@ -86,8 +87,11 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function HomePage() {
+  // T-032 : produits en « Stock bloquant » épuisés masqués.
+  const notBlocked = await excludeBlockedProductsWhere();
   const productsPromise = prisma.product.findMany({
     where: { 
+      ...notBlocked,
       status: 'PUBLISHED',
       category: {
         name: {
