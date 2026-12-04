@@ -23,6 +23,10 @@ import SatisfactionModal from "./_components/SatisfactionModal";
 import { canRecordSatisfaction } from "@/modules/orders/satisfaction";
 
 type SatisfactionOrder = React.ComponentProps<typeof SatisfactionModal>["order"];
+import RecoveryModal from "./_components/RecoveryModal";
+import { canRecordRecovery } from "@/modules/orders/recovery";
+
+type RecoveryOrder = React.ComponentProps<typeof RecoveryModal>["order"];
 import { useToast } from "@/components/Toast";
 import {
   updateOrderStatus,
@@ -77,6 +81,7 @@ import {
   MoreHorizontal,
   CreditCard,
   Smile,
+  RotateCcw,
 } from "lucide-react";
 
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -601,6 +606,7 @@ export default function OrdersClient({
 
   // T-027 : commande dont on saisit la satisfaction client.
   const [satisfactionOrder, setSatisfactionOrder] = useState<SatisfactionOrder | null>(null);
+  const [recoveryOrder, setRecoveryOrder] = useState<RecoveryOrder | null>(null);
 
   const [previewImage, setPreviewImage] = useState<string | null>(null);
 
@@ -6183,6 +6189,23 @@ Ne passez pas à côté de cette belle surprise ! 😍🔥`;
                           </div>
                         )}
 
+                        {order.recovery && (
+                          <div
+                            title={`Commande récupérée par ${order.recovery.commercialName}`}
+                            style={{
+                              fontSize: 10,
+                              color: "var(--green, #2d7a4f)",
+                              marginTop: 4,
+                              fontWeight: 700,
+                              display: "flex",
+                              alignItems: "center",
+                              gap: 4,
+                            }}
+                          >
+                            <RotateCcw size={10} /> Récupérée · {order.recovery.commercialName}
+                          </div>
+                        )}
+
                         {order.status === "ON_DELIVERY" &&
                           order.deliverymanName && (
                             <div
@@ -6433,6 +6456,7 @@ Ne passez pas à côté de cette belle surprise ! 😍🔥`;
           onAssign={handleAssign}
           onWhatsApp={(o: any) => setWhatsAppOrder(o)}
           onSatisfaction={setSatisfactionOrder}
+          onRecovery={setRecoveryOrder}
           onReproDispo={handleReproDispo}
           onReprogram={() => {
             setOrderToReprogram(selectedOrder);
@@ -6534,6 +6558,18 @@ Ne passez pas à côté de cette belle surprise ! 😍🔥`;
           onClose={() => setSatisfactionOrder(null)}
           onSaved={() => {
             // Le détail affiché n'a pas le nouvel historique : on le ferme.
+            setSelectedOrder(null);
+            queryClient.invalidateQueries({ queryKey: ["orders"] });
+            router.refresh();
+          }}
+        />
+      )}
+
+      {recoveryOrder && (
+        <RecoveryModal
+          order={recoveryOrder}
+          onClose={() => setRecoveryOrder(null)}
+          onSaved={() => {
             setSelectedOrder(null);
             queryClient.invalidateQueries({ queryKey: ["orders"] });
             router.refresh();
@@ -6898,6 +6934,7 @@ function OrderDetailModal({
   onAssign,
   onWhatsApp,
   onSatisfaction,
+  onRecovery,
   onReproDispo,
   onReprogram,
   deliverymen,
@@ -6924,6 +6961,8 @@ function OrderDetailModal({
   onWhatsApp: (order: any) => void;
 
   onSatisfaction: (order: SatisfactionOrder) => void;
+
+  onRecovery: (order: RecoveryOrder) => void;
 
   onReproDispo: (id: string, date: string, note: string) => void;
 
@@ -7191,6 +7230,17 @@ function OrderDetailModal({
                     disabled={isPending}
                   >
                     <Smile size={14} /> Satisfaction client
+                  </button>
+                )}
+
+                {canRecordRecovery(user?.role, { status: order.status, type: order.type, history: order.history, hasRecovery: Boolean(order.recovery) }) && (isAdmin || isOwner) && (
+                  <button
+                    className="btn-secondary"
+                    onClick={() => onRecovery(order)}
+                    disabled={isPending}
+                    title={order.recovery ? `Récupérée par ${order.recovery.commercialName}` : "Déclarer le commercial qui a récupéré la commande"}
+                  >
+                    <RotateCcw size={14} /> {order.recovery ? "Récupération" : "Récupérée par un commercial"}
                   </button>
                 )}
 
