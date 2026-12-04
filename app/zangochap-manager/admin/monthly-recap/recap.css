@@ -1,0 +1,39 @@
+/* Bilan du mois : barre de progression d'une diapositive (pause via animation-play-state). */
+@keyframes recap-progress {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+.recap-progress {
+  transform-origin: left center;
+  animation-name: recap-progress;
+  animation-timing-function: linear;
+  animation-fill-mode: forwards;
+}
+
+@keyframes recap-shine {
+  0% { background-position: 200% 50%; }
+  100% { background-position: -200% 50%; }
+}
+
+.recap-shine-text {
+  background-image: linear-gradient(100deg, #ffffff 20%, #ffd2bd 40%, #ff6b2c 50%, #ffd2bd 60%, #ffffff 80%);
+  background-size: 300% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: recap-shine 6s linear infinite;
+}
+
+.recap-grid-bg {
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.035) 1px, transparent 1px);
+  background-size: 64px 64px;
+  mask-image: radial-gradient(ellipse at center, black 30%, transparent 75%);
+  -webkit-mask-image: radial-gradient(ellipse at center, black 30%, transparent 75%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .recap-shine-text { animation: none; }
+}

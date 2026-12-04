@@ -22,7 +22,7 @@ import {
   Upload, FileText, LogOut, ClipboardList,
   AlertTriangle, Settings, ChevronRight, ChevronLeft, ChevronDown, History, Wallet, Warehouse,
   Image as ImageIcon, Menu, X, Bell, WifiOff, Landmark,
-  CheckCircle, Plus, Tag, MessageCircle, Undo2, Store, Zap, StickyNote, Trash2, CalendarDays, BellRing, Smartphone
+  CheckCircle, Plus, Tag, MessageCircle, Undo2, Store, Zap, StickyNote, Trash2, CalendarDays, BellRing, Smartphone, MonitorPlay
 } from "lucide-react";
 
 interface SidebarProps {
@@ -134,7 +134,8 @@ const NAV_FOR_ROLE: Record<string, (counts: SidebarCounts) => NavSection[]> = {
       title: 'Statistiques', items: [
         { label: 'Performance équipe', href: '/zangochap-manager/admin/performance', icon: <BarChart3 size={18} /> },
         { label: 'Top produits', href: '/zangochap-manager/admin/top-products', icon: <BarChart3 size={18} /> },
-        { label: 'Satisfaction produits', href: '/zangochap-manager/admin/satisfaction', icon: <Smile size={18} /> }
+        { label: 'Satisfaction produits', href: '/zangochap-manager/admin/satisfaction', icon: <Smile size={18} /> },
+        { label: 'Bilan du mois (écran)', href: '/zangochap-manager/admin/monthly-recap', icon: <MonitorPlay size={18} /> }
       ]
     },
     {

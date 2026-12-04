@@ -1,5 +1,14 @@
 # Journal de mémoire IA
 
+## 2026-12-04 — Bilan du mois pour l'écran de l'équipe
+
+- Page `/zangochap-manager/admin/monthly-recap` (admin et développeur ; menu Statistiques → « Bilan du mois (écran) ») : diaporama plein écran animé (framer-motion) qui enchaîne introduction → bilan global → pour chaque équipe active (commerciale, livraison, emballage, collecte) un bilan d'équipe avec podium puis une diapositive par personne → champions du mois.
+- Aucun montant d'argent affiché (demande du propriétaire) : les montants ne sont même pas envoyés au navigateur. Commerciaux classés par commandes livrées, livreurs par colis livrés, emballage par colis emballés, collecte par articles collectés. Distinctions : n°1, meilleur taux (volume suffisant), plus forte progression.
+- Chiffres : `getPerformanceStats` (mêmes règles que la page Performance) sur le mois et sur la période de comparaison (mois précédent, ou mêmes jours du mois précédent pour un mois en cours). Règles pures dans `modules/monthly-recap/recap.ts` ; jusqu'au 5 du mois, le mois précédent est montré par défaut ; sélecteur des 12 derniers mois.
+- Charge base : calculs l'un après l'autre et cache mémoire (`modules/monthly-recap/recap.server.ts`, 10 min pour le mois en cours, 6 h pour un mois passé). Deux calculs en parallèle ont dépassé le `statement_timeout` (60 s) pendant les essais alors que les requêtes prennent ~1,5 s au calme : pic de charge, en partie dû aux rechargements répétés. En cas d'erreur, la page réessaie seule après 1 min.
+- Écran : ← → pour naviguer, Espace pour la pause, F pour le plein écran ; commandes et curseur masqués après 3 s ; l'écran ne se met pas en veille (Wake Lock) ; mois en cours rafraîchi à chaque tour.
+- Vérifié en local sur novembre 2026 (43 diapositives : commerciaux et livreurs, aucune activité d'emballage ni de collecte enregistrée) : intro, global, équipe + podium, personnes, champions, navigation rapide. TypeScript OK, lint sans erreur. Non vérifié : sur une vraie télé en 1920 × 1080, mois avec emballage et collecte.
+
 ## 2026-12-04 — Barre latérale du back-office
 
 - `components/Sidebar.tsx` : menu admin regroupé (l'ancienne section « Pilotage » de 20 entrées est répartie en Livraisons, Clients & marketing, Statistiques, Finance, Administration ; doublon « Répertoire » retiré ; « Settings » → « Paramètres » ; accents corrigés pour point relais et comptable).
