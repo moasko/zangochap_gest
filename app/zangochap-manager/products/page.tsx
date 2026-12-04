@@ -4,6 +4,7 @@ import Topbar from "@/components/Topbar";
 import { getSession } from "@/modules/auth/actions";
 import ProductsClient from "@/modules/products/components/ProductsClient";
 import { getCategories, getSuppliers } from "@/modules/settings/actions";
+import { isStockMode } from "@/modules/products/stock-mode";
 
 export const dynamic = "force-dynamic";
 
@@ -12,6 +13,7 @@ interface PageProps {
     page?: string;
     filter?: string;
     q?: string;
+    stockMode?: string;
   }>;
 }
 
@@ -47,6 +49,11 @@ export default async function ProductsPage({ searchParams }: PageProps) {
         stock: { gt: 10 }
       }
     };
+  }
+
+  // T-031 : filtre par type de stock (valeur inconnue ignorée).
+  if (isStockMode(params.stockMode)) {
+    where.stockMode = params.stockMode;
   }
 
   if (params.q) {

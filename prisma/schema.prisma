@@ -472,6 +472,8 @@ model Product {
   origin            String?
   stock             Int              @default(0)
   lowStockThreshold Int              @default(5)
+  /// Type de gestion du stock (T-031). MANAGED = comportement historique.
+  stockMode         StockMode        @default(MANAGED)
   location          String?
   supplier          Supplier?        @relation(fields: [supplierId], references: [id])
   supplierId        String?
@@ -492,6 +494,17 @@ model Product {
   @@index([categoryId])
   @@index([subCategoryId])
   @@index([supplierId])
+  @@index([stockMode])
+}
+
+/// T-031 : comment le stock d'un produit est géré.
+/// MANAGED : suivi normal, sans bloquer la vente (comportement historique).
+/// ALWAYS_AVAILABLE : jamais en rupture, toujours commandable.
+/// BLOCKING : plus commandable ni affiché quand le stock disponible atteint 0 (appliqué par T-032).
+enum StockMode {
+  MANAGED
+  ALWAYS_AVAILABLE
+  BLOCKING
 }
 
 enum ProductStatus {
