@@ -1,5 +1,11 @@
 # Journal de mémoire IA
 
+## 2026-12-04 — Statistiques de satisfaction par produit (T-028)
+
+- Page `admin/satisfaction` (menu Pilotage « Satisfaction produits »), réservée admin et developer en attendant la réponse du client. Lecture serveur `modules/orders/satisfaction-stats.server.ts` (pas une Server Action), calculs purs `modules/orders/satisfaction-stats.ts` (par produit, classements, par auteur, CSV).
+- Filtres par URL : période selon la date de l'appel (`createdAt` de l'avis) ou de livraison (`Order.deliveredAt`, chaîne ISO, filtrée en JS, repli `updatedAt`), catégorie, commercial de la commande, avis minimum `?min=` (défaut 5). Pas de filtre marque : le modèle Product n'a pas de champ marque.
+- Classements « plus / moins appréciés » limités aux produits ayant au moins `min` avis ; clic sur un produit = liste des avis ; export CSV (« ; », BOM) du tableau affiché ; tableau par personne qui a saisi (commandes appelées, avis, taux). Pas de migration. Calculs vérifiés par script ; page vérifiée en local le 04/12 sur la base réelle (1 avis AB31862) : totaux, filtres date d'appel / livraison / catégorie / commercial, seuil, détail des avis, export CSV avec BOM, entrée de menu. Accès refusé aux autres rôles non testé.
+
 ## 2026-12-04 — Satisfaction client par produit (T-027)
 
 - Table `ProductSatisfaction` (une ligne par article de commande, `orderItemId` unique : une correction remplace la réponse, l'ancienne valeur reste dans `Order.history`). SQL `prisma/manual-migrations/add_product_satisfaction.sql` à appliquer AVANT le déploiement ; non appliqué au 04/12.

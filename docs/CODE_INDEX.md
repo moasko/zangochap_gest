@@ -4,7 +4,7 @@
 > Format : `fichier` (lignes) [server|client] — symboles exportés `nom:ligne`. Les lignes sont indicatives : confirmer avec Grep avant édition.
 > Gros fichiers (≥ 1500 lignes) : plan interne (**composant**, handler, «SECTION JSX») ; lire uniquement la plage utile (Read offset/limit).
 > CSS, SQL, JSON, Markdown, `public/`, `scratch/` exclus. Contexte métier : `docs/PROJECT_MAP.md`.
-437 fichiers de code, 85035 lignes.
+441 fichiers de code, 85762 lignes.
 
 
 ## ./
@@ -391,6 +391,11 @@
 - `place-label.ts` (46) — placeLabel:23
 - `use-tracking-stream.ts` (38) [client] — useTrackingStream:4
 
+## app/zangochap-manager/admin/satisfaction/
+
+- `SatisfactionStatsClient.tsx` (391) [client] — SatisfactionStatsClient:115
+- `page.tsx` (75) — metadata:11, dynamic:15, SatisfactionStatsPage:20
+
 ## app/zangochap-manager/admin/settings/
 
 - `SettingsClient.tsx` (87) [client] — SettingsClient:50
@@ -630,7 +635,7 @@
 - `ReasonModal.tsx` (94) [client] — ReasonModal:9
 - `ReceiptModal.tsx` (118) [client] — ReceiptModal:15
 - `RiderMessageAlertOverlay.tsx` (191) [client] — RiderMessageAlert:7, RiderMessageAlertOverlay:29
-- `Sidebar.tsx` (543) [client] — Sidebar:152
+- `Sidebar.tsx` (544) [client] — Sidebar:153
 - `Toast.tsx` (59) [client] — useToast:21, ToastProvider:25
 - `Topbar.tsx` (99) [client] — Topbar:15
 - `UI.tsx` (133) — TableCard:6, StatusBadge:27, StatCard:39, EmptyState:66, SectionLabel:74, DetailCard:78, ItemLine:85, InfoBanner:109, LocationBadge:117
@@ -737,7 +742,7 @@
 
 ## modules/developer/
 
-- `actions.ts` (1116) [server] — runStockSyncAction:25, clearSystemCacheAction:39, simulateTestOrderAction:55, recalcCustomerStatsAction:129, dbIntegrityCheckAction:183, cleanTestOrdersAction:284, deepCachePurgeAction:332, auditCatalogAction:391, promoHealthCheckAction:479, exportDataAction:606, previewStockSyncAction:967, previewCleanTestOrdersAction:1018, previewCustomerStatsAction:1057
+- `actions.ts` (1117) [server] — runStockSyncAction:25, clearSystemCacheAction:39, simulateTestOrderAction:55, recalcCustomerStatsAction:129, dbIntegrityCheckAction:183, cleanTestOrdersAction:284, deepCachePurgeAction:332, auditCatalogAction:392, promoHealthCheckAction:480, exportDataAction:607, previewStockSyncAction:968, previewCleanTestOrdersAction:1019, previewCustomerStatsAction:1058
 - `audit.ts` (40) — recordDeveloperAudit:17
 - `backup-actions.ts` (651) [server] — createSystemBackupAction:142, listSystemBackupsAction:193, importSystemBackupAction:241, deleteSystemBackupAction:355, uploadBackupToCloudAction:375, simulateRestoreBackupAction:411, downloadBackupAction:455, restoreSystemBackupAction:473
 
@@ -825,6 +830,8 @@
 
 ## modules/orders/
 
+- `satisfaction-stats.server.ts` (129) — SatisfactionStatsFilters:13, SATISFACTION_REVIEWS_LIMIT:22, satisfactionRange:33, loadSatisfactionReviews:44, loadSatisfactionFilterOptions:122
+- `satisfaction-stats.ts` (130) — SATISFACTION_MIN_REVIEWS_DEFAULT:5, SATISFACTION_RANKING_SIZE:8, SatisfactionDateBasis:10, SatisfactionReview:12, ProductSatisfactionStat:30, AuthorSatisfactionStat:42, satisfactionRate:52, productKeyOf:57, aggregateByProduct:61, rankProducts:84, aggregateByAuthor:96, buildSatisfactionCsv:118
 - `satisfaction.ts` (16) — SATISFACTION_STATUSES:5, SATISFACTION_ROLES:8, SATISFACTION_COMMENT_MAX:10, canRecordSatisfaction:12
 
 ## modules/orders/actions/
