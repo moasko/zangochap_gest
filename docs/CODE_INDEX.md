@@ -4,7 +4,7 @@
 > Format : `fichier` (lignes) [server|client] — symboles exportés `nom:ligne`. Les lignes sont indicatives : confirmer avec Grep avant édition.
 > Gros fichiers (≥ 1500 lignes) : plan interne (**composant**, handler, «SECTION JSX») ; lire uniquement la plage utile (Read offset/limit).
 > CSS, SQL, JSON, Markdown, `public/`, `scratch/` exclus. Contexte métier : `docs/PROJECT_MAP.md`.
-453 fichiers de code, 87485 lignes.
+457 fichiers de code, 88739 lignes.
 
 
 ## ./
@@ -375,6 +375,11 @@
 
 - `page.tsx` (170) [client] — ImportPage:10
 
+## app/zangochap-manager/admin/monthly-recap/
+
+- `RecapShow.tsx` (610) [client] — RecapShow:430
+- `page.tsx` (41) — metadata:7, dynamic:11, MonthlyRecapPage:15
+
 ## app/zangochap-manager/admin/performance/
 
 - `PerformanceClient.tsx` (512) [client] — PerformanceClient:100
@@ -653,7 +658,7 @@
 - `ReasonModal.tsx` (94) [client] — ReasonModal:9
 - `ReceiptModal.tsx` (118) [client] — ReceiptModal:15
 - `RiderMessageAlertOverlay.tsx` (191) [client] — RiderMessageAlert:7, RiderMessageAlertOverlay:29
-- `Sidebar.tsx` (547) [client] — Sidebar:156
+- `Sidebar.tsx` (772) [client] — Sidebar:219
 - `Toast.tsx` (59) [client] — useToast:21, ToastProvider:25
 - `Topbar.tsx` (99) [client] — Topbar:15
 - `UI.tsx` (133) — TableCard:6, StatusBadge:27, StatCard:39, EmptyState:66, SectionLabel:74, DetailCard:78, ItemLine:85, InfoBanner:109, LocationBadge:117
@@ -845,6 +850,11 @@
 - `orders.ts` (333) — cartValidationSchema:25, promoValidationSchema:27, createOrderSchema:34, CreateOrderInput:55, normalizeCiPhone:60, isValidCiPhone:65, validateCart:138, validatePromo:161, createMobileOrder:179, CustomerOrder:284, toCustomerOrder:287, trackOrder:319
 - `push.ts` (16) — registerPushSchema:4, unregisterPushSchema:13, openedPushSchema:15
 - `text.ts` (72) — normalizeText:4, editDistance:14, fuzzyScore:35, compareSizes:59
+
+## modules/monthly-recap/
+
+- `recap.server.ts` (37) — getCachedPerformanceStats:20
+- `recap.ts` (341) — RECAP_PATH:7, PREVIOUS_MONTH_UNTIL_DAY:13, RecapMonth:15, RecapRange:24, monthKey:38, monthLabel:47, defaultRecapMonthKey:52, resolveRecapMonth:59, comparisonRange:78, recentMonthKeys:93, evolution:101, initials:106, TeamKey:115, RecapMetric:117, RecapPerson:123, RecapTeam:137, RecapData:146, buildRecapData:212
 
 ## modules/notes/
 

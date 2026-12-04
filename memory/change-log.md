@@ -1,5 +1,23 @@
 # Journal de mémoire IA
 
+## 2026-12-04 — Bilan du mois pour l'écran de l'équipe
+
+- Page `/zangochap-manager/admin/monthly-recap` (admin et développeur ; menu Statistiques → « Bilan du mois (écran) ») : diaporama plein écran animé (framer-motion) qui enchaîne introduction → bilan global → pour chaque équipe active (commerciale, livraison, emballage, collecte) un bilan d'équipe avec podium puis une diapositive par personne → champions du mois.
+- Aucun montant d'argent affiché (demande du propriétaire) : les montants ne sont même pas envoyés au navigateur. Commerciaux classés par commandes livrées, livreurs par colis livrés, emballage par colis emballés, collecte par articles collectés. Distinctions : n°1, meilleur taux (volume suffisant), plus forte progression.
+- Chiffres : `getPerformanceStats` (mêmes règles que la page Performance) sur le mois et sur la période de comparaison (mois précédent, ou mêmes jours du mois précédent pour un mois en cours). Règles pures dans `modules/monthly-recap/recap.ts` ; jusqu'au 5 du mois, le mois précédent est montré par défaut ; sélecteur des 12 derniers mois.
+- Charge base : calculs l'un après l'autre et cache mémoire (`modules/monthly-recap/recap.server.ts`, 10 min pour le mois en cours, 6 h pour un mois passé). Deux calculs en parallèle ont dépassé le `statement_timeout` (60 s) pendant les essais alors que les requêtes prennent ~1,5 s au calme : pic de charge, en partie dû aux rechargements répétés. En cas d'erreur, la page réessaie seule après 1 min.
+- Écran : ← → pour naviguer, Espace pour la pause, F pour le plein écran ; commandes et curseur masqués après 3 s ; l'écran ne se met pas en veille (Wake Lock) ; mois en cours rafraîchi à chaque tour.
+- Vérifié en local sur novembre 2026 (43 diapositives : commerciaux et livreurs, aucune activité d'emballage ni de collecte enregistrée) : intro, global, équipe + podium, personnes, champions, navigation rapide. TypeScript OK, lint sans erreur. Non vérifié : sur une vraie télé en 1920 × 1080, mois avec emballage et collecte.
+
+## 2026-12-04 — Barre latérale du back-office
+
+- `components/Sidebar.tsx` : menu admin regroupé (l'ancienne section « Pilotage » de 20 entrées est répartie en Livraisons, Clients & marketing, Statistiques, Finance, Administration ; doublon « Répertoire » retiré ; « Settings » → « Paramètres » ; accents corrigés pour point relais et comptable).
+- Une seule entrée active : l'entrée dont le lien est le plus long à correspondre (page exacte ou sous-page `href/…`, dashboard exact), avec `aria-current="page"`.
+- Sections repliables (titre cliquable, total des badges affiché quand la section est repliée) ; la section de la page actuelle reste ouverte. Choix gardés dans `localStorage` (`zc.sidebar.closedSections`, `zc.sidebar.collapsed`).
+- Mode réduit : bureau seulement (le tiroir mobile garde ses libellés), infobulles et aria-label sur les liens, badge en point, séparateurs, déconnexion toujours accessible, bouton « Réduire » masqué quand l'écran force le mode réduit (1024–1180 px).
+- La cloche ouvre maintenant un panneau « À traiter » (entrées avec badge, messages livreurs, chat équipe, rappels dus) ; fermeture au clic extérieur, avec Échap ou en changeant de page. Contraste des libellés relevé, aria-label sur les boutons icônes.
+- Vérifié en local (admin, 1266 px) : une seule entrée active sur `/admin/delivery/planning`, section repliée gardée, panneau au-dessus de la page, mode réduit gardé après rechargement ; mobile (375 px) : panneau sous la barre du haut. TypeScript OK, lint sans erreur (2 avertissements `<img>` existants). Non vérifié : rôles autres que développeur/admin.
+
 ## 2026-12-04 — Lien de téléchargement de l'app par commercial (T-033)
 
 - Tables `AppReferralCode` (un code par commercial, ex. AWA12, créé à la première visite de sa page), `AppReferralClick` (clics, empreinte visiteur hachée par jour, pas d'IP), `AppInstall` (une ligne par appareil, identifiant haché : une réinstallation ne recompte pas et ne change pas le commercial). SQL `prisma/manual-migrations/add_app_referral.sql` à appliquer AVANT le déploiement.
@@ -9,6 +27,7 @@
 - App mobile (`zangochap_mobile`, branche `feat/app-install-referral`) : `expo-application` ajouté (nouvelle build native nécessaire), `src/features/install/install-tracking.ts`, champ « Code conseiller (facultatif) » à l'inscription, pré-rempli si le lien Android l'a fourni.
 - À valider avec le client : ce qui compte pour une éventuelle prime (installation, compte ou commande), version iPhone.
 - Attribution automatique iPhone (demande du propriétaire, 04/12) : chaque clic garde l'IP hachée par HMAC avec `JWT_SECRET` (`ipHash`, SQL `prisma/manual-migrations/add_app_referral_ip.sql` à appliquer avant le déploiement). Au premier lancement sans code (iPhone, ou Android sans referrer), clics de la même IP et de la même plateforme dans les 2 heures : attribution (`source = ip_match`) seulement si un seul commercial correspond (IP partagées par les opérateurs). Le code conseiller reste en secours. Colonne « dont iPhone (réseau) » dans la page.
+- SQL `add_app_referral_ip.sql` appliqué le 04/12 par le propriétaire. Testé en local (IP de documentation 203.0.113.x) : un seul commercial → attribué `ip_match` ; deux commerciaux même IP → aucun ; clic Android puis installation iPhone → aucun ; IP sans clic → aucun ; Android sans referrer → attribué ; même commercial cliqué deux fois → attribué ; fenêtre +1 h oui, +3 h non. Données de test supprimées (6 installations, 6 clics).
 - SQL appliqué en production le 04/12 par le propriétaire ; les 26 codes commerciaux ont été créés depuis la page admin. Testé en local sur la base réelle : redirections Android / iPhone / ordinateur / code inconnu, aperçu WhatsApp non compté, installation par referrer, doublon d'appareil, installation organique, données invalides, code conseiller inconnu refusé, rattachement à l'inscription (premier commercial conservé, code saisi sur installation organique, iPhone sans installation connue), statistiques admin, bannière `/downloads`. Données de test supprimées (3 installations, 3 clics sur COM97). Non testé : vue commercial (pas de compte commercial de test), premières commandes, appli mobile sur un vrai appareil.
 
 ## 2026-12-04 — Commandes récupérées par un commercial (T-029)
