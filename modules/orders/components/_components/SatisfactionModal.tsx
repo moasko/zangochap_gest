@@ -113,7 +113,7 @@ export default function SatisfactionModal({
       }
     >
       <div style={{ display: "grid", gap: 12 }}>
-        <div style={{ fontSize: 13, color: "var(--muted, #806A58)" }}>
+        <div style={{ fontSize: 13, color: "var(--brown-soft, #6b4838)" }}>
           Client : <strong style={{ color: "var(--ink, #1A1410)" }}>{order.customerName || "—"}</strong>
           {order.customerPhone ? <> · {order.customerPhone}</> : null}
           <br />
@@ -158,13 +158,13 @@ export default function SatisfactionModal({
                 ) : null}
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div style={{ fontWeight: 700, fontSize: 13 }}>{line.name}</div>
-                  <div style={{ fontSize: 11, color: "var(--muted, #806A58)" }}>
+                  <div style={{ fontSize: 11, color: "var(--brown-soft, #6b4838)" }}>
                     {[line.size, line.color].filter(Boolean).join(" · ")} · Qté {line.qty}
                     {line.isGift ? " · Cadeau" : ""}
                     {!line.isDelivered ? " · Non livré" : ""}
                   </div>
                   {line.satisfaction && (
-                    <div style={{ fontSize: 11, color: "var(--muted, #806A58)" }}>
+                    <div style={{ fontSize: 11, color: "var(--brown-soft, #6b4838)" }}>
                       Dernière saisie : {line.satisfaction.authorName || "—"}, le {new Date(line.satisfaction.updatedAt).toLocaleString("fr-FR")}
                     </div>
                   )}

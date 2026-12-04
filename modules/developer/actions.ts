@@ -348,6 +348,7 @@ export async function deepCachePurgeAction() {
       "/zangochap-manager/admin/settlements",
       "/zangochap-manager/admin/performance",
       "/zangochap-manager/admin/top-products",
+      "/zangochap-manager/admin/satisfaction",
       "/zangochap-manager/admin/settings",
       "/zangochap-manager/logistics/packing",
       "/zangochap-manager/logistics/collection",

@@ -18,7 +18,7 @@ import { getUnreadRiderAlerts } from "@/modules/chat/actions";
 import { isStaleServerActionError, markAppOutdated } from "@/lib/stale-server-action";
 
 import {
-  LayoutDashboard, ShoppingBag, Package, Truck, Box, Users, BarChart3, MapPin, CalendarClock,
+  LayoutDashboard, ShoppingBag, Package, Truck, Box, Users, BarChart3, Smile, MapPin, CalendarClock,
   Upload, FileText, LogOut, ClipboardList,
   AlertTriangle, Settings, ChevronRight, ChevronLeft, History, Wallet, Warehouse,
   Image as ImageIcon, Menu, X, Bell, WifiOff, Landmark,
@@ -123,6 +123,7 @@ const NAV_FOR_ROLE: Record<string, (counts: SidebarCounts) => NavSection[]> = {
         { label: 'Notifications push', href: '/zangochap-manager/admin/push', icon: <BellRing size={18} /> },
         { label: 'Codes promo', href: '/zangochap-manager/admin/promos', icon: <Tag size={18} /> },
         { label: 'Top Produits', href: '/zangochap-manager/admin/top-products', icon: <BarChart3 size={18} /> },
+        { label: 'Satisfaction produits', href: '/zangochap-manager/admin/satisfaction', icon: <Smile size={18} /> },
         { label: 'Performance Équipe', href: '/zangochap-manager/admin/performance', icon: <BarChart3 size={18} /> },
         { label: 'Importation', href: '/zangochap-manager/admin/import', icon: <Upload size={18} /> },
         { label: 'Comptabilite', href: '/zangochap-manager/accounting', icon: <Landmark size={18} /> },
