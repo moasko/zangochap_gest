@@ -4,7 +4,7 @@
 > Format : `fichier` (lignes) [server|client] — symboles exportés `nom:ligne`. Les lignes sont indicatives : confirmer avec Grep avant édition.
 > Gros fichiers (≥ 1500 lignes) : plan interne (**composant**, handler, «SECTION JSX») ; lire uniquement la plage utile (Read offset/limit).
 > CSS, SQL, JSON, Markdown, `public/`, `scratch/` exclus. Contexte métier : `docs/PROJECT_MAP.md`.
-432 fichiers de code, 83646 lignes.
+437 fichiers de code, 85035 lignes.
 
 
 ## ./
@@ -21,9 +21,9 @@
 
 ## app/
 
-- `HomeClient.tsx` (291) [client] — HomeClient:12
+- `HomeClient.tsx` (259) [client] — HomeClient:12
 - `layout.tsx` (148) — metadata:17, viewport:73, RootLayout:87
-- `page.tsx` (163) — dynamic:21, generateMetadata:23, HomePage:88
+- `page.tsx` (167) — dynamic:22, generateMetadata:24, HomePage:89
 - `robots.ts` (25) — robots:4
 - `sitemap.ts` (81) — dynamic:5, sitemap:7
 
@@ -173,7 +173,7 @@
 
 ## app/api/products/search/
 
-- `route.ts` (93) — dynamic:5, GET:9
+- `route.ts` (96) — dynamic:6, GET:10
 
 ## app/api/promos/
 
@@ -278,20 +278,20 @@
 
 ## app/product/[id]/
 
-- `ProductDetailClient.tsx` (276) [client] — ProductDetailClient:13
+- `ProductDetailClient.tsx` (302) [client] — ProductDetailClient:15
 - `client.tsx` (160) [client] — ProductDetailClient:11
-- `page.tsx` (164) — dynamic:19, generateMetadata:22, ProductPage:96
+- `page.tsx` (185) — dynamic:20, generateMetadata:23, ProductPage:97
 - `product-detail-client.tsx` (160) [client] — ProductDetailClient:11
 
 ## app/search/
 
 - `SearchClient.tsx` (44) [client] — SearchClient:13
-- `page.tsx` (95) — dynamic:14, generateMetadata:16, SearchPage:48
+- `page.tsx` (99) — dynamic:15, generateMetadata:17, SearchPage:49
 
 ## app/shop/
 
-- `ShopClient.tsx` (282) [client] — ShopClient:12
-- `page.tsx` (116) — dynamic:16, metadata:18, ShopPage:51
+- `ShopClient.tsx` (290) [client] — ShopClient:19
+- `page.tsx` (120) — dynamic:17, metadata:19, ShopPage:52
 
 ## app/zangochap-manager/
 
@@ -578,7 +578,7 @@
 
 ## app/zangochap-manager/products/
 
-- `page.tsx` (97) — dynamic:8, ProductsPage:18
+- `page.tsx` (104) — dynamic:9, ProductsPage:20
 
 ## app/zangochap-manager/products/[id]/edit/
 
@@ -625,7 +625,7 @@
 - `GlobalNotesAccess.tsx` (697) [client] — OPEN_NOTES_EVENT:34, NOTES_DUE_COUNT_EVENT:36, openStaffNotes:38, GlobalNotesAccess:84
 - `MobileNav.tsx` (75) [client] — MobileNav:16
 - `Modal.tsx` (74) [client] — Modal:19
-- `ProductCard.tsx` (172) [client] — ProductCard:24
+- `ProductCard.tsx` (179) [client] — ProductCard:26
 - `Providers.tsx` (28) [client] — Providers:17
 - `ReasonModal.tsx` (94) [client] — ReasonModal:9
 - `ReceiptModal.tsx` (118) [client] — ReceiptModal:15
@@ -634,14 +634,14 @@
 - `Toast.tsx` (59) [client] — useToast:21, ToastProvider:25
 - `Topbar.tsx` (99) [client] — Topbar:15
 - `UI.tsx` (133) — TableCard:6, StatusBadge:27, StatCard:39, EmptyState:66, SectionLabel:74, DetailCard:78, ItemLine:85, InfoBanner:109, LocationBadge:117
-- `VariantSelectionModal.tsx` (196) [client] — VariantSelectionModal:24
+- `VariantSelectionModal.tsx` (207) [client] — VariantSelectionModal:24
 - `WhatsNewModal.tsx` (172) [client] — WhatsNewModal:32
 
 ## components/public/
 
-- `Navbar.tsx` (136) [client] — Navbar:9
-- `ProductCard.tsx` (137) [client] — ProductCard:13
-- `PublicLayout.tsx` (133) [client] — PublicLayout:10
+- `Navbar.tsx` (211) [client] — Navbar:9
+- `ProductCard.tsx` (142) [client] — ProductCard:13
+- `PublicLayout.tsx` (144) [client] — PublicLayout:18
 - `PublicPopup.tsx` (178) [client] — PublicPopup:8
 - `PublicPopupLoader.tsx` (31) [client] — PublicPopupLoader:7
 - `PublicVariantModal.tsx` (158) [client] — PublicVariantModal:19
@@ -682,7 +682,7 @@
 
 ## modules/accounting/
 
-- `actions.ts` (1245) [server] — getAccountingWorkspace:225, getAccountingSessionIdForDate:300, getAccountingSessionDetail:404, validateRiderAccountingEntry:467, cancelRiderValidation:555, validateAllRiders:599, closeAccountingSession:657, reopenAccountingSession:696, createAccountingCategory:720, updateAccountingCategory:752, deleteAccountingCategory:777, createAccountingOperation:803, updateAccountingOperation:890, deleteAccountingOperation:940, createAccountingReport:969, getAccountingBilan:1054, getAccountingReportOperations:1211
+- `actions.ts` (1275) [server] — getAccountingWorkspace:225, getAccountingSessionIdForDate:330, getAccountingSessionDetail:434, validateRiderAccountingEntry:497, cancelRiderValidation:585, validateAllRiders:629, closeAccountingSession:687, reopenAccountingSession:726, createAccountingCategory:750, updateAccountingCategory:782, deleteAccountingCategory:807, createAccountingOperation:833, updateAccountingOperation:920, deleteAccountingOperation:970, createAccountingReport:999, getAccountingBilan:1084, getAccountingReportOperations:1241
 
 ## modules/auth/
 
@@ -808,13 +808,13 @@
 
 ## modules/mobile-api/
 
-- `catalog.ts` (312) — HIDDEN_CATEGORY_NAMES:10, CatalogEntry:15, ProductSort:33, ProductQuery:35, publicProductWhere:55, sellableStock:62, absoluteImage:66, mainImage:73, getCatalog:135, isDeal:144, queryCatalog:153, toSummary:203, isNew:222, getProductDetail:227, getRelated:267, getPublicCategories:279, getSuggestions:303
+- `catalog.ts` (326) — HIDDEN_CATEGORY_NAMES:11, CatalogEntry:16, ProductSort:34, ProductQuery:36, publicProductWhere:56, sellableStock:63, absoluteImage:67, mainImage:74, getCatalog:142, isDeal:151, queryCatalog:160, toSummary:210, isNew:229, getProductDetail:234, getRelated:281, getPublicCategories:293, getSuggestions:317
 - `customer.ts` (139) — registerSchema:41, loginSchema:48, registerCustomer:76, loginCustomer:93, requireCustomer:106, customerProfile:124, customerOrders:129
 - `delivery.ts` (50) — DeliveryZone:6, buildZones:15, getDeliveryZones:29, getRelayPoints:35, findZone:46
 - `errors.ts` (8) — MobileApiError:2
 - `home.ts` (81) — hrefToTarget:16, getMobileHome:34
 - `http.ts` (66) — json:15, preflight:25, handle:30, rateLimit:50, intParam:61
-- `orders.ts` (300) — cartValidationSchema:24, promoValidationSchema:26, createOrderSchema:33, CreateOrderInput:54, normalizeCiPhone:59, isValidCiPhone:64, validateCart:116, validatePromo:135, createMobileOrder:153, CustomerOrder:251, toCustomerOrder:254, trackOrder:286
+- `orders.ts` (333) — cartValidationSchema:25, promoValidationSchema:27, createOrderSchema:34, CreateOrderInput:55, normalizeCiPhone:60, isValidCiPhone:65, validateCart:138, validatePromo:161, createMobileOrder:179, CustomerOrder:284, toCustomerOrder:287, trackOrder:319
 - `push.ts` (16) — registerPushSchema:4, unregisterPushSchema:13, openedPushSchema:15
 - `text.ts` (72) — normalizeText:4, editDistance:14, fuzzyScore:35, compareSizes:59
 
@@ -822,6 +822,10 @@
 
 - `actions.ts` (130) [server] — getMyStaffNotes:35, upsertMyStaffNote:40, patchMyStaffNote:90, deleteMyStaffNote:124
 - `types.ts` (64) — StaffNotePriority:1, StaffNote:3, STAFF_NOTE_PRIORITIES:20, MAX_STAFF_NOTES:23, normalizeStaffNote:31, normalizeStaffNotes:57
+
+## modules/orders/
+
+- `satisfaction.ts` (16) — SATISFACTION_STATUSES:5, SATISFACTION_ROLES:8, SATISFACTION_COMMENT_MAX:10, canRecordSatisfaction:12
 
 ## modules/orders/actions/
 
@@ -832,10 +836,11 @@
 - `dispatch-context.ts` (105) — DISPATCH_HISTORY_DAYS:12, DISPATCH_PRESENCE_DAYS:13, DISPATCH_LOAD_STATUSES:15, parseDispatchDay:17, DispatchContext:26, loadDispatchContext:39
 - `exchange-actions.ts` (208) [server] — getExchangeRequests:37, requestOrderExchange:56, reviewOrderExchange:107
 - `index.ts` (212) [server] — getExchangeRequests:8, getExchangeRequestsForUi:9, reviewOrderExchange:16, reviewOrderExchangeForUi:18, getReprogrammingRequests:37, reviewOrderReprogramming:41, generateUniqueRef:47, getOrCreateDefaultWarehouse:51, getOrder:55, createOrder:59, createPublicOrder:63, deleteOrder:67, updateOrderDetails:71, addOrderHistoryEntry:75, duplicateOrder:79, duplicateOrderForUi:84, reprogramOrder:95, takeToProcessOrder:99, reassignOrderLead:103, updateRoundRobinActiveCommercials:107, updateOrderStatus:111, reopenDeliveryOrder:115, markPartialDelivery:119, assignOrderToDeliveryman:129, bulkAssignOrders:133, autoAssignDeliveryOrders:137, getDeliveryDispatchPlan:141, applyDeliveryDispatchPlan:145, getDeliveryDispatchAudit:152, applyDeliveryDispatchCorrections:156, getPendingSettlements:160, getSettlementHistory:164, createSettlement:168, getSettlementStats:177, getRiderSettlementStats:181, getDeliverySettlementDashboard:185, toggleCommercialContacted:189, getSidebarCounts:193, getDashboardStats:197, getPerformanceStats:201, getUserPerformanceDetails:205, getStockHistory:209
-- `order-actions.ts` (636) [server] — getOrder:59, createOrder:72, createPublicOrder:84, deleteOrder:96, updateOrderDetails:156, addOrderHistoryEntry:388, takeToProcessOrder:400, duplicateOrder:483, reprogramOrder:514, reassignOrderLead:555, updateRoundRobinActiveCommercials:593
-- `order-creation-service.ts` (659) — OrderCreationInput:22, createOrderWithContext:70
-- `queries.ts` (401) — NonPackedOrdersPeriod:26, ORDERS_PAGE_SIZE:28, buildOrdersWhere:39, getOrdersListData:88, getOrdersStaffData:107, getToProcessOrders:125, getNonPackedOrdersData:231, getNewOrderPageData:308, getRoundRobinState:337, getNextRoundRobinCommercial:357
+- `order-actions.ts` (675) [server] — getOrder:60, createOrder:73, createPublicOrder:92, deleteOrder:107, updateOrderDetails:167, addOrderHistoryEntry:425, takeToProcessOrder:437, duplicateOrder:520, reprogramOrder:552, reassignOrderLead:594, updateRoundRobinActiveCommercials:632
+- `order-creation-service.ts` (668) — OrderCreationInput:23, createOrderWithContext:71
+- `queries.ts` (425) — NonPackedOrdersPeriod:27, ORDERS_PAGE_SIZE:29, buildOrdersWhere:40, getOrdersListData:89, getOrdersStaffData:130, getToProcessOrders:148, getNonPackedOrdersData:254, getNewOrderPageData:331, getRoundRobinState:361, getNextRoundRobinCommercial:381
 - `reprogramming-actions.ts` (76) [server] — getReprogrammingRequests:25, requestOrderReprogramming:37, reviewOrderReprogramming:42
+- `satisfaction-actions.ts` (175) [server] — SatisfactionLine:18, SatisfactionInput:36, getOrderSatisfaction:70, saveOrderSatisfaction:100
 - `settlement-actions.ts` (643) [server] — getPendingSettlements:219, getSettlementHistory:239, createSettlement:272, getSettlementStats:320, getDeliverySettlementDashboard:374, getRiderSettlementStats:503, toggleCommercialContacted:617
 - `sidebar-counts.ts` (138) — SidebarCounts:4, SidebarCountsUser:15, emptySidebarCounts:20, getSidebarCountsForUser:32
 - `status-actions.ts` (558) [server] — updateOrderStatus:35, reopenDeliveryOrder:316, markPartialDelivery:384
@@ -848,10 +853,10 @@
 - `DeliveryDispatchModal.tsx` (383) [client] — DispatchActions:16, DeliveryDispatchModal:38
 - `ExchangePendingReminder.tsx` (69) [client] — ExchangePendingReminder:9
 - `ExchangeRequestsClient.tsx` (120) [client] — ExchangeRequestsClient:15
-- `NewOrderClient.tsx` (1335) [client] — NewOrderClient:34
+- `NewOrderClient.tsx` (1385) [client] — NewOrderClient:34
 - `NonPackedClient.tsx` (556) [client] — NonPackedClient:46
-- `OrdersClient.tsx` (10014) [client] — OrdersClient:198
-  - plan interne : goToPage:713, handleStatusChange:775, handleReproDispo:782, handleReprogram:789, handleDuplicate:807, handleUpdateDetails:834, handleDelete:841, handleAssign:850, handleWhatsApp:857, handlePrintReceipt:1271, handleDownloadPDF:4637, «SEARCH BAR»:5803, «FILTERS»:5847, «TABLE»:6010, «PAGINATION»:6290, «ORDER DETAIL MODAL»:6395, **TypeBadge**:6791, **OrderDetailModal**:6852, handleSave:6946, findPhone:6968, «LIFE CYCLE PROGRESS»:7281, **StaffRow**:8002, **OrderFormModal**:8066, getDefaultDeliveryDate:8090, buildConfirmData:8170, addItemWithVariant:8304, removeItem:8343, toggleItemGift:8350, updateItemQty:8374, getVariantStock:8384, «LEFT PANEL: CLIENT INFO»:8491, «MIDDLE PANEL: PRODUCT CATALOG»:8827, «RIGHT PANEL: CART RECAP»:9136, «VARIANT SELECTOR MODAL»:9994
+- `OrdersClient.tsx` (10066) [client] — OrdersClient:203
+  - plan interne : goToPage:721, handleStatusChange:783, handleReproDispo:790, handleReprogram:797, handleDuplicate:815, handleUpdateDetails:842, handleDelete:849, handleAssign:858, handleWhatsApp:865, handlePrintReceipt:1279, handleDownloadPDF:4645, «SEARCH BAR»:5811, «FILTERS»:5855, «TABLE»:6018, «PAGINATION»:6315, «ORDER DETAIL MODAL»:6420, **TypeBadge**:6830, **OrderDetailModal**:6891, handleSave:6988, findPhone:7010, «LIFE CYCLE PROGRESS»:7333, **StaffRow**:8054, **OrderFormModal**:8118, getDefaultDeliveryDate:8142, buildConfirmData:8222, addItemWithVariant:8356, removeItem:8395, toggleItemGift:8402, updateItemQty:8426, getVariantStock:8436, «LEFT PANEL: CLIENT INFO»:8543, «MIDDLE PANEL: PRODUCT CATALOG»:8879, «RIGHT PANEL: CART RECAP»:9188, «VARIANT SELECTOR MODAL»:10046
 - `ReprogrammingRequestsClient.tsx` (82) [client] — ReprogrammingRequestsClient:14
 - `ToProcessClient.tsx` (736) [client] — ToProcessClient:23
 
@@ -860,6 +865,7 @@
 - `NonPackedItem.tsx` (156) [client] — NonPackedItem:41
 - `NonPackedModal.tsx` (333) [client] — NonPackedModal:182
 - `ReminderMotif.tsx` (107) [client] — ReminderMotif:79
+- `SatisfactionModal.tsx` (211) [client] — SatisfactionModal:21
 - `WhatsAppSendModal.tsx` (135) [client] — WhatsAppSendModal:15
 
 ## modules/orders/helpers/
@@ -883,17 +889,22 @@
 - `summary.ts` (8) — personnelSummary:2
 - `types.ts` (92) — sections:3, documentKinds:37, DocumentKindSchema:38, DocumentKind:39, PersonnelData:40, PersonnelSchema:51, emptyPersonnel:60, personnelCompletion:64, personnelRoles:85, isPersonnelRole:86, riderFields:87, personnelSections:88, allowedPersonnelDocument:91
 
+## modules/products/
+
+- `availability.ts` (240) — NON_RESERVING_STATUSES:21, ProductUnavailableError:30, ProductAvailability:38, getProductAvailability:84, getBlockedProductIds:123, excludeBlockedProductsWhere:131, assertOrderLinesAvailable:151, annotateBlockingStock:221
+- `stock-mode.ts` (36) — STOCK_MODES:6, StockModeValue:8, DEFAULT_STOCK_MODE:10, STOCK_MODE_LABELS:12, STOCK_MODE_DESCRIPTIONS:18, STOCK_MODE_AUDIT_ACTION:24, isStockMode:26, parseStockMode:30
+
 ## modules/products/actions/
 
-- `actions.ts` (903) [server] — getProducts:26, getProductById:72, createProduct:95, updateProductVariants:242, getProductVariantsById:315, updateProductVariantsById:334, updateProductVariantStockLevels:417, updateProduct:545, deleteProduct:788, markProductSent:825, fixAllProductStocks:837, getStockMovements:858, getAutomaticDiscountAction:877, validatePromoCodeAction:890
-- `index.ts` (61) [server] — getProducts:5, getProductById:9, createProduct:13, updateProductVariants:17, updateProduct:24, deleteProduct:28, markProductSent:32, fixAllProductStocks:36, getStockMovements:40, getAutomaticDiscountAction:44, validatePromoCodeAction:52
+- `actions.ts` (992) [server] — getProducts:33, getProductById:81, createProduct:104, updateProductVariants:258, getProductVariantsById:331, updateProductVariantsById:350, updateProductVariantStockLevels:433, updateProduct:561, bulkUpdateProductStockMode:829, deleteProduct:877, markProductSent:914, fixAllProductStocks:926, getStockMovements:947, getAutomaticDiscountAction:966, validatePromoCodeAction:979
+- `index.ts` (65) [server] — getProducts:5, getProductById:9, createProduct:13, updateProductVariants:17, updateProduct:24, bulkUpdateProductStockMode:28, deleteProduct:32, markProductSent:36, fixAllProductStocks:40, getStockMovements:44, getAutomaticDiscountAction:48, validatePromoCodeAction:56
 
 ## modules/products/components/
 
 - `EditProductClient.tsx` (43) [client] — EditProductClient:10
 - `NewProductClient.tsx` (43) [client] — NewProductClient:10
-- `ProductForm.tsx` (1112) [client] — ProductForm:150
-- `ProductsClient.tsx` (568) [client] — ProductsClient:33
+- `ProductForm.tsx` (1155) [client] — ProductForm:158
+- `ProductsClient.tsx` (698) [client] — ProductsClient:54
 - `ShortagesClient.tsx` (106) [client] — ShortagesClient:12
 
 ## modules/push/
@@ -936,7 +947,7 @@
 
 ## prisma/
 
-- `schema.prisma` (771) — Role:9, OrderStatus:22, MovementType:43, PackingItemStatus:53, GiftApprovalStatus:59, DepositVerificationStatus:66, SettlementStatus:73, PromoType:79, PromoRule:85, ChatMessageScope:91, AccountingOperationType:97, AccountingOperationSource:103, AccountingCategoryType:110, AccountingSessionStatus:115, RiderTrackingState:120, RiderLocationPoint:134, User:149, RiderPersonnelProfile:176, RiderPersonnelDocument:189, ChatMessage:201, ChatRead:226, DeveloperAuditLog:239, AccountingSession:254, AccountingCategory:275, AccountingOperation:292, AccountingAuditLog:331, AccountingReport:355, AccountingGroup:378, StockMovement:395, Settlement:413, Category:428, SubCategory:438, Supplier:450, Product:458, ProductStatus:497, ProductImage:504, ImageType:521, ProductVariant:528, Warehouse:542, StockLevel:552, Order:564, OrderItem:642, GiftApprovalRequest:673, CollectionRecord:697, PromoCode:707, PromoUsage:728, Customer:741, Commune:756, CmsContent:764
+- `schema.prisma` (811) — Role:9, OrderStatus:22, MovementType:43, PackingItemStatus:53, GiftApprovalStatus:59, DepositVerificationStatus:66, SettlementStatus:73, PromoType:79, PromoRule:85, ChatMessageScope:91, AccountingOperationType:97, AccountingOperationSource:103, AccountingCategoryType:110, AccountingSessionStatus:115, RiderTrackingState:120, RiderLocationPoint:134, User:149, RiderPersonnelProfile:176, RiderPersonnelDocument:189, ChatMessage:201, ChatRead:226, DeveloperAuditLog:239, AccountingSession:254, AccountingCategory:275, AccountingOperation:292, AccountingAuditLog:331, AccountingReport:355, AccountingGroup:378, StockMovement:395, Settlement:413, Category:428, SubCategory:438, Supplier:450, Product:458, StockMode:505, ProductStatus:511, ProductImage:518, ImageType:535, ProductVariant:542, Warehouse:556, StockLevel:566, Order:578, OrderItem:658, ProductSatisfaction:693, GiftApprovalRequest:713, CollectionRecord:737, PromoCode:747, PromoUsage:768, Customer:781, Commune:796, CmsContent:804
 - `seed.ts` (439)
 
 ## scripts/
