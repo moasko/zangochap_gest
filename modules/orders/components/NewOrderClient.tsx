@@ -382,8 +382,36 @@ export default function NewOrderClient({ products, user, categories, relayPoints
     return grouped;
   }, [selectingProduct]);
 
+  // T-032 : quantité encore ajoutable pour un produit en « Stock bloquant »
+  // (stock disponible moins ce qui est déjà au panier). Infinity pour les autres
+  // modes, les cadeaux et les produits absents de la liste. Le serveur refait le
+  // contrôle à la création de la commande.
+  const getBlockingRemaining = (productId: string | null | undefined, variantId?: string | null, excludeIdx = -1) => {
+    if (!productId) return Infinity;
+    type StockInfo = { id: string; stock?: number | null; stockBlocking?: boolean; variants?: { id: string; stock?: number | null }[] };
+    const product = (products as unknown as StockInfo[]).find(p => p.id === productId);
+    if (!product?.stockBlocking) return Infinity;
+    const inCart = (filter: (item: { productId?: string | null; variantId?: string | null }) => boolean) =>
+      items.reduce((sum, item, idx) => (idx !== excludeIdx && !item.isGift && !item.isCustom && filter(item) ? sum + Number(item.qty || 0) : sum), 0);
+    let remaining = Math.max(0, Number(product.stock || 0) - inCart(item => item.productId === productId));
+    if (variantId) {
+      const variant = product.variants?.find(v => v.id === variantId);
+      const variantStock = Math.max(0, Number(variant?.stock || 0));
+      remaining = Math.min(remaining, Math.max(0, variantStock - inCart(item => item.variantId === variantId)));
+    }
+    return remaining;
+  };
+
+  const showStockLimit = (name: string) => {
+    showToast(`Stock épuisé pour « ${name} » : quantité maximale atteinte.`, 'error');
+  };
+
   const handleAddToCartFromModal = () => {
     if (!selectingProduct || !selectedVariant) return;
+    if (!selectingProduct.isGift && modalQty > getBlockingRemaining(selectingProduct.id, selectedVariant.id)) {
+      showStockLimit(selectingProduct.name);
+      return;
+    }
 
     const existingIdx = items.findIndex(i =>
       i.productId === selectingProduct.id &&
@@ -417,6 +445,10 @@ export default function NewOrderClient({ products, user, categories, relayPoints
   };
 
   const handleDirectAdd = (product: any, variant: any) => {
+    if (!product.isGift && getBlockingRemaining(product.id, variant.id) < 1) {
+      showStockLimit(product.name);
+      return;
+    }
     const existingIdx = items.findIndex(i =>
       i.productId === product.id &&
       i.size === variant.size &&
@@ -446,6 +478,10 @@ export default function NewOrderClient({ products, user, categories, relayPoints
   };
 
   const addToCartDirect = (product: any) => {
+    if (!product.isGift && getBlockingRemaining(product.id) < 1) {
+      showStockLimit(product.name);
+      return;
+    }
     const existingIdx = items.findIndex(i => i.productId === product.id);
     if (existingIdx > -1) {
       const newItems = [...items];
@@ -498,7 +534,15 @@ export default function NewOrderClient({ products, user, categories, relayPoints
 
   const updateQty = (idx: number, delta: number) => {
     const newItems = [...items];
-    const newQty = newItems[idx].qty + delta;
+    const item = newItems[idx];
+    if (delta > 0 && !item.isGift && !item.isCustom) {
+      const maxQty = getBlockingRemaining(item.productId, item.variantId, idx);
+      if (item.qty + delta > maxQty) {
+        showStockLimit(item.name);
+        return;
+      }
+    }
+    const newQty = item.qty + delta;
     if (newQty <= 0) {
       newItems.splice(idx, 1);
     } else {
@@ -899,7 +943,13 @@ Ne passez pas à côté de cette belle surprise !`;
                     <div className="pos-qty-control">
                       <button onClick={() => updateQty(idx, -1)}><Minus size={14} /></button>
                       <span>{item.qty}</span>
-                      <button onClick={() => updateQty(idx, 1)}><Plus size={14} /></button>
+                      <button
+                        onClick={() => updateQty(idx, 1)}
+                        disabled={!item.isGift && !item.isCustom && item.qty >= getBlockingRemaining(item.productId, item.variantId, idx)}
+                        title={!item.isGift && !item.isCustom && item.qty >= getBlockingRemaining(item.productId, item.variantId, idx) ? 'Stock disponible atteint' : undefined}
+                      >
+                        <Plus size={14} />
+                      </button>
                     </div>
                     <button className="pos-item-remove" onClick={() => updateQty(idx, -999)}>
                       <Trash2 size={14} />
