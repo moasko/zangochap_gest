@@ -7,6 +7,7 @@ import type { NextRequest } from "next/server";
 import { z } from "zod";
 
 import prisma from "@/lib/prisma";
+import { findReferralByCode, recordAppSignup } from "@/modules/app-referral/referral.server";
 
 import { MobileApiError } from "./errors";
 import { isValidCiPhone, normalizeCiPhone, toCustomerOrder } from "./orders";
@@ -43,6 +44,10 @@ export const registerSchema = z.object({
   phone: z.string().trim().min(8).max(20),
   password: z.string().min(6, "Mot de passe : 6 caracteres minimum.").max(100),
   email: z.string().trim().email("E-mail invalide.").max(120).optional().or(z.literal("")),
+  // T-033 : code du conseiller (commercial) qui a invite le client, et appareil utilise.
+  advisorCode: z.string().trim().max(20).optional().or(z.literal("")),
+  deviceId: z.string().trim().min(8).max(128).optional(),
+  platform: z.enum(["android", "ios"]).optional(),
 });
 
 export const loginSchema = z.object({
@@ -79,6 +84,11 @@ export async function registerCustomer(input: z.infer<typeof registerSchema>) {
   const existing = await prisma.user.findFirst({ where: { phone: { in: phoneVariants(phone) } }, select: { id: true } });
   if (existing) throw new MobileApiError("Un compte existe deja avec ce numero. Connectez-vous.", 409, "ACCOUNT_EXISTS");
 
+  const advisorCode = input.advisorCode?.trim() || "";
+  if (advisorCode && !(await findReferralByCode(advisorCode))) {
+    throw new MobileApiError("Code conseiller inconnu. Verifiez-le ou laissez le champ vide.", 400, "INVALID_ADVISOR_CODE");
+  }
+
   const email = input.email ? input.email.toLowerCase() : `${phone}@clients.zangochap.invalid`;
   if (input.email && (await prisma.user.findUnique({ where: { email }, select: { id: true } }))) {
     throw new MobileApiError("Cet e-mail est deja utilise.", 409, "EMAIL_EXISTS");
@@ -87,6 +97,12 @@ export async function registerCustomer(input: z.infer<typeof registerSchema>) {
     data: { name: input.name, phone, email, password: await bcrypt.hash(input.password, 10), role: "CUSTOMER" },
     select: { id: true, name: true, phone: true, email: true },
   });
+  try {
+    await recordAppSignup({ customerUserId: user.id, deviceId: input.deviceId, platform: input.platform, advisorCode: advisorCode || null });
+  } catch (error) {
+    // Le suivi des installations ne doit jamais empecher la creation du compte.
+    console.error("[mobile-api] inscription non rattachee :", error instanceof Error ? error.message : error);
+  }
   return issueToken(user);
 }
 

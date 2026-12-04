@@ -170,6 +170,7 @@ model User {
   sentChatMessages     ChatMessage[] @relation("ChatMessageSender")
   receivedChatMessages ChatMessage[] @relation("ChatMessageRecipient")
   chatReads            ChatRead[]
+  appReferralCode      AppReferralCode? @relation("AppReferralCodes")
   createdAt    DateTime     @default(now())
 }
 
@@ -834,4 +835,49 @@ model CmsContent {
   updatedBy String?
   updatedAt DateTime @updatedAt
   createdAt DateTime @default(now())
+}
+
+// T-033 : lien de telechargement de l'application propre a chaque commercial.
+model AppReferralCode {
+  id        String             @id @default(cuid())
+  user      User               @relation("AppReferralCodes", fields: [userId], references: [id], onDelete: Cascade)
+  userId    String             @unique
+  code      String             @unique
+  createdAt DateTime           @default(now())
+  clicks    AppReferralClick[]
+  installs  AppInstall[]
+}
+
+model AppReferralClick {
+  id          String          @id @default(cuid())
+  referral    AppReferralCode @relation(fields: [referralId], references: [id], onDelete: Cascade)
+  referralId  String
+  platform    String
+  // Empreinte (IP + navigateur + jour) pour compter les visiteurs distincts, sans garder l'IP.
+  visitorHash String?
+  // IP hachee avec un secret serveur : rapproche l'installation iPhone du clic (meme reseau, peu apres).
+  ipHash      String?
+  createdAt   DateTime        @default(now())
+
+  @@index([referralId, createdAt])
+  @@index([ipHash, createdAt])
+}
+
+// Une ligne par appareil (identifiant hache) : une installation n'est comptee qu'une fois.
+model AppInstall {
+  id             String           @id @default(cuid())
+  deviceHash     String           @unique
+  platform       String
+  appVersion     String?
+  referral       AppReferralCode? @relation(fields: [referralId], references: [id], onDelete: SetNull)
+  referralId     String?
+  // install_referrer (lien Android) ou advisor_code (code saisi a l'inscription).
+  source         String?
+  attributedAt   DateTime?
+  customerUserId String?
+  signedUpAt     DateTime?
+  createdAt      DateTime         @default(now())
+
+  @@index([referralId, createdAt])
+  @@index([customerUserId])
 }
