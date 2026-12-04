@@ -1,6 +1,7 @@
 import prisma from "@/lib/prisma";
 import { NextRequest, NextResponse } from "next/server";
 import { getSession } from "@/modules/auth/actions";
+import { annotateBlockingStock } from "@/modules/products/availability";
 
 export const dynamic = "force-dynamic";
 
@@ -57,6 +58,7 @@ export async function GET(req: NextRequest) {
           categoryId: true,
           category: { select: { id: true, name: true } },
           stock: true,
+          stockMode: true,
           status: true,
           images: { select: { url: true }, take: 1 },
           variants: { select: { id: true, size: true, color: true, stock: true } },
@@ -74,7 +76,8 @@ export async function GET(req: NextRequest) {
     ]);
 
     // Map category name onto product for client convenience
-    const enrichedProducts = products.map(p => ({
+    // T-032 : stock disponible et produits épuisés grisés pour le mode « Stock bloquant ».
+    const enrichedProducts = (await annotateBlockingStock(products)).map(p => ({
       ...p,
       categoryName: p.category?.name || null,
     }));

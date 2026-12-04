@@ -10,7 +10,9 @@ import { useToast } from "@/components/Toast";
 import { useRouter } from "next/navigation";
 import { useVariantSelection } from "@/lib/useVariantSelection";
 
-export default function ProductDetailClient({ product }: { product: any }) {
+// stockLimited (T-032) : produit en « Stock bloquant », la quantité ne peut pas dépasser
+// le stock disponible et un produit sans variante disponible s'affiche « Indisponible ».
+export default function ProductDetailClient({ product, stockLimited = false }: { product: any; stockLimited?: boolean }) {
   const {
     sizes: availableSizes,
     colors: availableColors,
@@ -36,6 +38,9 @@ export default function ProductDetailClient({ product }: { product: any }) {
   const { showToast } = useToast();
   const router = useRouter();
 
+  const isSoldOut = stockLimited && product.variants.length === 0;
+  const maxQty = stockLimited && currentVariant ? Math.max(1, Number(currentVariant.stock) || 1) : Infinity;
+
   const discount = product.oldPrice ? Math.round((1 - Number(product.price) / Number(product.oldPrice)) * 100) : 0;
 
   const flagMissingSelection = useCallback(() => {
@@ -48,6 +53,10 @@ export default function ProductDetailClient({ product }: { product: any }) {
   const handleAddToCart = useCallback(() => {
     if (!currentVariant) {
       flagMissingSelection();
+      return;
+    }
+    if (qty > maxQty) {
+      showToast(`Il n'en reste que ${maxQty}.`, "error");
       return;
     }
     addToCart({
@@ -63,11 +72,15 @@ export default function ProductDetailClient({ product }: { product: any }) {
     setAdded(true);
     showToast("Ajoute au panier !", "success");
     setTimeout(() => setAdded(false), 2500);
-  }, [addToCart, currentVariant, product, qty, showToast, flagMissingSelection]);
+  }, [addToCart, currentVariant, product, qty, maxQty, showToast, flagMissingSelection]);
 
   const handleBuyNow = useCallback(() => {
     if (!currentVariant) {
       flagMissingSelection();
+      return;
+    }
+    if (qty > maxQty) {
+      showToast(`Il n'en reste que ${maxQty}.`, "error");
       return;
     }
     sessionStorage.setItem("zangochap_buy_now", JSON.stringify({
@@ -81,7 +94,7 @@ export default function ProductDetailClient({ product }: { product: any }) {
       image: getImageUrl(currentVariant.image || product.images?.[0]?.url),
     }));
     router.push("/cart?buyNow=1");
-  }, [currentVariant, product, qty, router, flagMissingSelection]);
+  }, [currentVariant, product, qty, maxQty, router, showToast, flagMissingSelection]);
 
   return (
     <div className="max-w-[1440px] relative mx-auto px-4 md:px-10 py-[10px] pb-40 sm:pb-10 animate-[fadeUp_0.5s_ease] font-body w-full">
@@ -211,11 +224,15 @@ export default function ProductDetailClient({ product }: { product: any }) {
                   <Minus size={15} />
                 </button>
                 <span className="flex h-full w-10 items-center justify-center border-x border-[#e0e0e0] text-sm font-semibold">{qty}</span>
-                <button type="button" className="flex h-full w-11 items-center justify-center text-[#1A1614] hover:bg-[#F5F3EF]" onClick={() => setQty((q) => q + 1)} aria-label="Augmenter la quantité">
+                <button type="button" className="flex h-full w-11 items-center justify-center text-[#1A1614] hover:bg-[#F5F3EF]" onClick={() => setQty((q) => Math.min(maxQty, q + 1))} disabled={qty >= maxQty} aria-label="Augmenter la quantité">
                   <Plus size={15} />
                 </button>
               </div>
             </div>
+
+            {isSoldOut && (
+              <div className="mb-3 text-[12px] font-semibold text-[#C23616]">Indisponible : stock épuisé.</div>
+            )}
 
             {/* STOCK INDICATOR */}
             {currentVariant && currentVariant.stock > 0 && (
@@ -236,7 +253,7 @@ export default function ProductDetailClient({ product }: { product: any }) {
                 {added ? (
                   <><Check size={18} /> AJOUTÉ</>
                 ) : (
-                  <><ShoppingBag size={18} /> AJOUTER AU PANIER</>
+                  <><ShoppingBag size={18} /> {isSoldOut ? 'INDISPONIBLE' : 'AJOUTER AU PANIER'}</>
                 )}
               </button>
               <button

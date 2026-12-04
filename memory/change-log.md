@@ -1,5 +1,11 @@
 # Journal de mémoire IA
 
+## 2026-12-04 — Blocage des produits en « Stock bloquant » (T-032)
+
+- Règle unique `modules/products/availability.ts` : stock disponible = stock physique − quantités des commandes actives non encore emballées (`stockDecremented = false`, hors statuts terminés, cadeaux et articles perso). Uniquement pour `stockMode = BLOCKING` ; MANAGED et ALWAYS_AVAILABLE inchangés (rupture commandable).
+- Contrôle final dans la transaction de `createOrderWithContext` (verrou `FOR UPDATE` sur les produits concernés), sauf reprogrammations ; contrôle aussi dans `updateOrderDetails` pour les quantités augmentées. `createOrder` renvoie l'erreur comme donnée (message masqué par Next.js sinon).
+- Masqués : boutique (accueil, shop, recherche), catalogue mobile (cache 60 s) ; page produit / fiche mobile par lien direct à 0 « Indisponible » ; panier mobile refusé (`OUT_OF_STOCK`) ; back-office : carte et variantes grisées « Stock épuisé ».
+
 ## 2026-12-04 — Type de stock par produit (T-031)
 
 - Champ `Product.stockMode` (`MANAGED` par défaut, `ALWAYS_AVAILABLE`, `BLOCKING`), libellés dans `modules/products/stock-mode.ts`, choix sur la fiche produit, badge, filtre `?stockMode=` et modification en masse (`bulkUpdateProductStockMode`) dans la liste. Chaque changement est tracé dans `DeveloperAuditLog` (action `product.stock_mode.change`). Le mode n'agit pas encore sur les commandes (T-032). SQL `prisma/manual-migrations/add_product_stock_mode.sql` à appliquer avant le déploiement ; non appliqué au 04/12. Raison : demande client du 30/11.

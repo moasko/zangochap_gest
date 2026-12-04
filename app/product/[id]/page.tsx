@@ -1,6 +1,7 @@
 import React from "react";
 import type { Metadata } from "next";
 import prisma from "@/lib/prisma";
+import { getProductAvailability } from "@/modules/products/availability";
 import PublicLayout from "@/components/public/PublicLayout";
 import { notFound } from "next/navigation";
 import ProductDetailClient from "./ProductDetailClient";
@@ -110,6 +111,23 @@ export default async function ProductPage({
 
   if (!product) notFound();
 
+  // T-032 : produit en « Stock bloquant » → stock disponible (réservations déduites).
+  // Épuisé, il reste accessible par lien direct mais affiché « Indisponible ».
+  const availability = product.stockMode === "BLOCKING"
+    ? (await getProductAvailability([product.id])).get(product.id)
+    : undefined;
+  const clientProduct = availability
+    ? {
+        ...product,
+        stock: availability.available,
+        // Seules les variantes encore disponibles sont proposées, avec leur stock réel.
+        variants: product.variants
+          .map((variant) => ({ ...variant, stock: availability.variants.get(variant.id) ?? 0 }))
+          .filter((variant) => variant.stock > 0),
+      }
+    : product;
+  const stockLimited = Boolean(availability);
+
   // JSON-LD Product Schema
   const productSchema = getProductSchema({
     id: product.id,
@@ -122,8 +140,10 @@ export default async function ProductPage({
     category: product.category,
     material: product.material,
     origin: product.origin,
-    stock: product.stock,
-    variants: product.variants,
+    stock: availability ? availability.available : product.stock,
+    variants: availability
+      ? product.variants.map((variant) => ({ ...variant, stock: availability.variants.get(variant.id) ?? 0 }))
+      : product.variants,
   });
 
   const breadcrumbSchema = getBreadcrumbSchema([
@@ -156,7 +176,8 @@ export default async function ProductPage({
         }}
       />
       <ProductDetailClient
-        product={JSON.parse(JSON.stringify(product))}
+        product={JSON.parse(JSON.stringify(clientProduct))}
+        stockLimited={stockLimited}
       />
     </PublicLayout>
   );

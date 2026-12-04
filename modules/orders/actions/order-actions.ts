@@ -1,6 +1,7 @@
 "use server";
 
 import prisma from "@/lib/prisma";
+import { ProductUnavailableError, assertOrderLinesAvailable } from "@/modules/products/availability";
 import { Role } from "@prisma/client";
 import { createOrderWithContext, type OrderCreationInput } from "./order-creation-service";
 import { requestOrderExchange } from "./exchange-actions";
@@ -74,7 +75,14 @@ export async function createOrder(data: OrderCreationInput) {
   if (session?.role === "commercial" && String(data.type).trim().toLowerCase() === "echange") {
     throw new Error("L’échange nécessite une validation administrateur. Utilisez Créer un échange sur la commande originale.");
   }
-  return createOrderWithContext(data, session);
+  try {
+    return await createOrderWithContext(data, session);
+  } catch (e) {
+    // T-032 : renvoyé comme donnée, car Next.js masque en production le message
+    // des erreurs jetées par une Server Action.
+    if (e instanceof ProductUnavailableError) return { order: undefined, error: e.message };
+    throw e;
+  }
 }
 // ============ CREATE PUBLIC ORDER (checkout site) ============
 // Enveloppe le checkout public : capture l'erreur COTE SERVEUR et la renvoie comme
@@ -86,6 +94,9 @@ export async function createPublicOrder(
 ) {
   try {
     const result = await createOrder({ ...data, source: "public", status: "TO_PROCESS" });
+    if (!result.order) {
+      return { success: false as const, error: ("error" in result && result.error) || "Impossible d'enregistrer la commande. Reessayez." };
+    }
     return { success: true as const, order: result.order };
   } catch (e: any) {
     return { success: false as const, error: e?.message || "Impossible d'enregistrer la commande. Reessayez." };
@@ -291,6 +302,32 @@ export async function updateOrderDetails(orderId: string, data: any) {
             if (!data.giftRequestReason?.trim()) throw new Error("GIFT_APPROVAL_REQUIRED:Quota cadeau dépassé. Une autorisation administrateur est nécessaire.");
             editGiftDecision = 'PENDING';
           }
+        }
+
+        // T-032 : produits « Stock bloquant » dont la quantité augmente → contrôle du stock
+        // disponible (hors réservation de cette commande). Une ligne inchangée n'est jamais
+        // refusée, même si le stock était déjà dépassé avant le passage en mode bloquant.
+        const previousQtyByProduct = new Map<string, number>();
+        for (const existing of existingItems) {
+          if (!existing.productId || existing.isCustom || existing.isGift) continue;
+          previousQtyByProduct.set(existing.productId, (previousQtyByProduct.get(existing.productId) || 0) + existing.qty);
+        }
+        const nextQtyByProduct = new Map<string, number>();
+        for (const item of data.items) {
+          if (!item.productId || item.isCustom || item.isGift) continue;
+          nextQtyByProduct.set(item.productId, (nextQtyByProduct.get(item.productId) || 0) + (parseInt(item.qty) || 1));
+        }
+        const increasedProductIds = new Set(
+          [...nextQtyByProduct].filter(([productId, qty]) => qty > (previousQtyByProduct.get(productId) || 0)).map(([productId]) => productId),
+        );
+        if (increasedProductIds.size > 0) {
+          await assertOrderLinesAvailable(
+            tx,
+            (data.items as Array<{ productId?: string | null; variantId?: string | null; name: string; qty: string | number; isCustom?: boolean; isGift?: boolean }>)
+              .filter((item) => item.productId && increasedProductIds.has(item.productId))
+              .map((item) => ({ productId: item.productId, variantId: item.variantId, name: item.name, qty: parseInt(String(item.qty)) || 1, isCustom: item.isCustom, isGift: item.isGift })),
+            { excludeOrderId: order.id },
+          );
         }
 
         // Delete items that were removed
@@ -506,6 +543,7 @@ export async function duplicateOrder(orderId: string, data: any) {
     allowRefRetry: data.type === 'Echange',
     notes: finalNotes || `Dupliquée depuis ${original.ref}`,
   });
+  if (!newOrder.order) throw new ProductUnavailableError(("error" in newOrder && newOrder.error) || "Produit indisponible.", "");
 
   return newOrder;
 }
@@ -534,6 +572,7 @@ export async function reprogramOrder(orderId: string, data: any) {
     status: "CONFIRMED",
     notes: finalNotes,
   });
+  if (!newOrder.order) throw new Error(("error" in newOrder && newOrder.error) || "Impossible de créer la commande reprogrammée.");
 
   const history = Array.isArray(original.history) ? [...(original.history as any[])] : [];
   history.push({

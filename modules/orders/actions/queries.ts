@@ -1,4 +1,5 @@
 import prisma from "@/lib/prisma";
+import { annotateBlockingStock } from "@/modules/products/availability";
 import { OrderStatus, Prisma } from "@prisma/client";
 import { getSession } from "@/modules/auth/actions";
 
@@ -331,7 +332,8 @@ export async function getNewOrderPageData(userId?: string) {
     return a.name.localeCompare(b.name);
   });
 
-  return { products: sortedProducts, categories };
+  // T-032 : stock disponible et produits épuisés grisés pour le mode « Stock bloquant ».
+  return { products: await annotateBlockingStock(sortedProducts), categories };
 }
 
 export async function getRoundRobinState() {

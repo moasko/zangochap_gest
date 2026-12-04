@@ -3,6 +3,7 @@
 // produits PUBLISHED, hors categories internes, hors articles cadeaux.
 import prisma from "@/lib/prisma";
 import { getAbsoluteUrl } from "@/lib/seo";
+import { getProductAvailability } from "@/modules/products/availability";
 
 import { compareSizes, fuzzyScore, normalizeText } from "./text";
 
@@ -83,7 +84,7 @@ async function loadSnapshot(): Promise<Snapshot> {
       where: publicProductWhere,
       select: {
         id: true, slug: true, name: true, ref: true, price: true, oldPrice: true, stock: true, isFeatured: true,
-        createdAt: true, categoryId: true, mainImageId: true,
+        createdAt: true, categoryId: true, mainImageId: true, stockMode: true,
         category: { select: { name: true } },
         images: { select: { id: true, url: true, position: true } },
         variants: { select: { size: true, color: true, stock: true } },
@@ -94,6 +95,8 @@ async function loadSnapshot(): Promise<Snapshot> {
     // Lignes saisies sans lien produit (call center) : rattachees ensuite par nom normalise.
     prisma.orderItem.groupBy({ by: ["name"], where: { ...soldWhere, productId: null }, _sum: { qty: true } }),
   ]);
+  // T-032 : produits en « Stock bloquant » → stock disponible ; epuises → retires du catalogue.
+  const availability = await getProductAvailability(products.filter((p) => p.stockMode === "BLOCKING").map((p) => p.id));
   const sold = new Map(sales.map((row) => [row.productId!, row._sum.qty ?? 0]));
   const soldByName = new Map<string, number>();
   for (const row of unlinkedSales) {
@@ -110,7 +113,11 @@ async function loadSnapshot(): Promise<Snapshot> {
     const key = normalizeText(product.name);
     return (sold.get(product.id) ?? 0) + (nameCount.get(key) === 1 ? soldByName.get(key) ?? 0 : 0);
   };
-  const entries = products.map((product): CatalogEntry => ({
+  const visibleProducts = products.filter((product) => {
+    const status = availability.get(product.id);
+    return !status?.blocking || status.available > 0;
+  });
+  const entries = visibleProducts.map((product): CatalogEntry => ({
     id: product.id,
     slug: product.slug,
     name: product.name.trim(),
@@ -120,7 +127,7 @@ async function loadSnapshot(): Promise<Snapshot> {
     image: mainImage(product),
     categoryId: product.categoryId,
     categoryName: product.category?.name ?? null,
-    stock: sellableStock(product),
+    stock: availability.get(product.id)?.blocking ? availability.get(product.id)!.available : sellableStock(product),
     soldCount: soldFor(product),
     isFeatured: product.isFeatured,
     createdAt: product.createdAt.toISOString(),
@@ -235,6 +242,9 @@ export async function getProductDetail(idOrSlug: string) {
     },
   });
   if (!product) return null;
+  // T-032 : un produit « Stock bloquant » epuise reste consultable par lien direct, mais a 0
+  // (l'app affiche « Rupture » et la validation du panier le refuse).
+  const availability = product.stockMode === "BLOCKING" ? (await getProductAvailability([product.id])).get(product.id) : undefined;
   const entries = await getCatalog();
   const entry = entries.find((item) => item.id === product.id);
   const images = [...product.images]
@@ -243,12 +253,16 @@ export async function getProductDetail(idOrSlug: string) {
     .filter((image): image is { url: string; alt: string } => Boolean(image.url));
   const variants = [...product.variants]
     .sort((a, b) => a.color.localeCompare(b.color) || compareSizes(a.size, b.size))
-    .map((variant) => ({ id: variant.id, size: variant.size.trim(), color: variant.color.trim(), stock: Math.max(0, variant.stock), image: absoluteImage(variant.image) }));
+    .map((variant) => ({
+      id: variant.id, size: variant.size.trim(), color: variant.color.trim(),
+      stock: availability ? availability.variants.get(variant.id) ?? 0 : Math.max(0, variant.stock),
+      image: absoluteImage(variant.image),
+    }));
   const base = entry ? toSummary(entry) : {
     id: product.id, slug: product.slug, name: product.name.trim(), ref: product.ref, price: Number(product.price),
     oldPrice: product.oldPrice && Number(product.oldPrice) > Number(product.price) ? Number(product.oldPrice) : null,
     image: images[0]?.url ?? null, categoryId: product.categoryId, categoryName: product.category?.name ?? null, brand: null,
-    stock: sellableStock(product), soldCount: 0, rating: null, createdAt: product.createdAt.toISOString(),
+    stock: availability ? availability.available : sellableStock(product), soldCount: 0, rating: null, createdAt: product.createdAt.toISOString(),
   };
   return {
     ...base,

@@ -48,6 +48,12 @@ export default function VariantSelectionModal({
     setSelectedVariant(null);
   };
 
+  // T-032 : produit en « Stock bloquant » → la quantité ne peut pas dépasser le stock disponible.
+  const isBlocking = Boolean(product?.stockBlocking);
+  const selectedExceedsStock = Boolean(
+    isBlocking && selectedVariant && (selectedVariant.soldOut || modalQty > Number(selectedVariant.stock || 0))
+  );
+
   return (
     <Modal
       isOpen={true}
@@ -79,15 +85,15 @@ export default function VariantSelectionModal({
           <div className="pos-qty-control large" style={{ background: 'var(--cream-2)', borderRadius: 12, padding: '4px 8px' }}>
             <button onClick={() => setModalQty(Math.max(1, modalQty - 1))} className="qty-btn"><Minus size={18} /></button>
             <span style={{ minWidth: 40, textAlign: 'center', fontWeight: 800, fontSize: 16 }}>{modalQty}</span>
-            <button onClick={() => setModalQty(modalQty + 1)} className="qty-btn" disabled={!selectedVariant}><Plus size={18} /></button>
+            <button onClick={() => setModalQty(modalQty + 1)} className="qty-btn" disabled={!selectedVariant || (isBlocking && modalQty >= Number(selectedVariant.stock || 0))}><Plus size={18} /></button>
           </div>
           <button
             className="pos-checkout-btn"
             style={{ flex: 1, margin: 0, height: 50, borderRadius: 14, fontSize: 15 }}
-            disabled={!selectedVariant}
+            disabled={!selectedVariant || selectedExceedsStock}
             onClick={onAdd}
           >
-            <Plus size={20} /> Ajouter au panier
+            <Plus size={20} /> {selectedExceedsStock ? 'Stock épuisé' : 'Ajouter au panier'}
           </button>
         </div>
       }
@@ -156,12 +162,17 @@ export default function VariantSelectionModal({
                       const isActive = selectedVariant?.id === v.id;
                       const isOos = v.stock <= 0;
                       const isLow = v.stock > 0 && v.stock <= 3;
+                      // T-032 : variante d'un produit « Stock bloquant » épuisée → non sélectionnable.
+                      const isSoldOut = Boolean(v.soldOut);
 
                       return (
                         <button
                           key={v.id}
                           className={`pos-variant-card-mini ${isActive ? 'active' : ''} ${isOos ? 'oos' : ''}`}
+                          disabled={isSoldOut}
+                          style={isSoldOut ? { opacity: 0.45, cursor: 'not-allowed' } : undefined}
                           onClick={() => {
+                            if (isSoldOut) return;
                             setSelectedVariant(v);
                             setModalQty(Math.max(1, modalQty));
                           }}
@@ -171,7 +182,7 @@ export default function VariantSelectionModal({
                             {isActive && <Check size={12} className="v-card-check" />}
                           </div>
                           <div className={`v-card-stock ${isOos ? 'out' : isLow ? 'low' : ''}`}>
-                            {isOos ? 'Rupture - collecte' : `${v.stock} dispo.`}
+                            {isSoldOut ? 'Épuisé' : isOos ? 'Rupture - collecte' : `${v.stock} dispo.`}
                           </div>
                           {isActive && <div className="v-card-active-border"></div>}
                         </button>
