@@ -339,6 +339,7 @@ export async function deepCachePurgeAction() {
       "/zangochap-manager/orders",
       "/zangochap-manager/orders/to-process",
       "/zangochap-manager/orders/non-packed",
+      "/zangochap-manager/orders/recovered",
       "/zangochap-manager/products",
       "/zangochap-manager/products/shortages",
       "/zangochap-manager/admin/crm",

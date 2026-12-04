@@ -1,5 +1,13 @@
 # Journal de mémoire IA
 
+## 2026-12-04 — Commandes récupérées par un commercial (T-029)
+
+- Table `OrderRecovery` (une ligne par commande : commercial intervenant, date d'intervention, commentaire, statut lors de la saisie, auteurs). SQL `prisma/manual-migrations/add_order_recovery.sql` appliqué en production le 04/12 par le propriétaire. Sans la table, la liste des commandes marche (badge absent), la fenêtre affiche « Impossible de charger » et la page « Données indisponibles ».
+- Règles `modules/orders/recovery.ts` : saisie possible sur RETURNED, REPROGRAMMED, REPRO_DISPO, sur une commande de type « Reprogrammé », sur une commande livrée dont l'historique montre un retour (saisie après coup), ou si une récupération existe déjà ; « récupérée » = DELIVERED ou PARTIALLY_DELIVERED. Rôles commercial (ses commandes), admin, developer ; tout autorisé peut corriger ou retirer, chaque changement est écrit dans `Order.history`.
+- Actions `getOrderRecovery` / `saveOrderRecovery` / `clearOrderRecovery` (`modules/orders/actions/recovery-actions.ts`), fenêtre `_components/RecoveryModal.tsx`, bouton dans « Actions de la commande », badge « Récupérée · nom » dans la liste. Page `orders/recovered` (menu Commandes) : filtres état, période (livraison finale ou intervention), commercial ; total par commercial (nombre, montant encaissé) et détail (dates de retour, d'intervention, de livraison). Le commercial n'y voit que ses récupérations et ses commandes.
+- Choix par défaut à valider avec le client : rôles (pas les autres services), commandes annulées puis relancées non comptées, pas de validation admin pour une prime.
+- Testé le 04/12 en local sur la base réelle (AB31313, retournée puis livrée, commentaire « TEST T-029 ») : saisie, badge, historique, page (total 1 commande, 16 500 F, dates de retour / intervention / livraison), filtres, correction vers un autre commercial, retrait ; la récupération de test est retirée, ses 3 lignes restent dans l'historique de AB31313. Noms d'utilisateurs avec espace final : nettoyés à l'enregistrement.
+
 ## 2026-12-04 — Statistiques de satisfaction par produit (T-028)
 
 - Page `admin/satisfaction` (menu Pilotage « Satisfaction produits »), réservée admin et developer en attendant la réponse du client. Lecture serveur `modules/orders/satisfaction-stats.server.ts` (pas une Server Action), calculs purs `modules/orders/satisfaction-stats.ts` (par produit, classements, par auteur, CSV).

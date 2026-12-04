@@ -119,8 +119,27 @@ export async function getOrdersListData(params: OrdersQueryParams, user: Session
     }
   }
 
+  // T-029 : commercial ayant récupéré la commande, pour le badge et le bouton.
+  // Même protection : sans la table OrderRecovery, la liste reste utilisable.
+  const recoveries = new Map<string, { commercialName: string }>();
+  if (orders.length > 0) {
+    try {
+      const rows = await prisma.orderRecovery.findMany({
+        where: { orderId: { in: orders.map((order) => order.id) } },
+        select: { orderId: true, commercialName: true },
+      });
+      for (const row of rows) recoveries.set(row.orderId, { commercialName: row.commercialName });
+    } catch (error) {
+      console.error("[orders] récupérations indisponibles :", error instanceof Error ? error.message : error);
+    }
+  }
+
   return {
-    orders: orders.map((order) => ({ ...order, satisfactionCount: satisfactionCounts.get(order.id) ?? 0 })),
+    orders: orders.map((order) => ({
+      ...order,
+      satisfactionCount: satisfactionCounts.get(order.id) ?? 0,
+      recovery: recoveries.get(order.id) ?? null,
+    })),
     totalCount,
     page,
     pageSize: ORDERS_PAGE_SIZE,
