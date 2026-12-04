@@ -3,6 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { motion } from "framer-motion";
+import { playStoreUrl } from "@/modules/app-referral/referral";
 import {
   Bell,
   ChevronRight,
@@ -15,8 +16,6 @@ import {
 } from "lucide-react";
 
 const APP_STORE_URL = "https://apps.apple.com/ci/app/zangochap/id6737241287";
-const PLAY_STORE_URL =
-  "https://play.google.com/store/apps/details?id=com.zangochap.zangochap&pcampaignid=web_share";
 const APP_STORE_BADGE_URL =
   "https://tools.applemediaservices.com/api/badges/download-on-the-app-store/black/fr-fr?size=250x83";
 const PLAY_STORE_BADGE_URL =
@@ -99,8 +98,10 @@ const productLayouts = [
   },
 ];
 
-export default function DownloadClient({ products }: { products: DownloadProduct[] }) {
+export default function DownloadClient({ products, advisorCode = null }: { products: DownloadProduct[]; advisorCode?: string | null }) {
   const productCards = (products.length > 0 ? products : fallbackProducts).slice(0, 3);
+  // T-033 : venu par le lien d'un commercial, le lien Google Play porte son code.
+  const playStoreHref = playStoreUrl(advisorCode);
 
   return (
     <div className="bg-white text-[#1A1614]">
@@ -135,6 +136,14 @@ export default function DownloadClient({ products }: { products: DownloadProduct
               Decouvrez les nouveautes, commandez plus vite et suivez vos achats depuis l&apos;application Zangochap.
             </p>
 
+            {advisorCode && (
+              <div className="mx-auto mt-6 max-w-[560px] rounded-md border border-white/25 bg-white/10 px-4 py-3 text-center text-[14px] leading-6 text-white md:mx-0 md:text-left">
+                Votre code conseiller : <strong className="text-[18px] tracking-[0.12em] text-[#FF7A32]">{advisorCode}</strong>
+                <br />
+                Sur iPhone, ouvrez l&apos;application juste après l&apos;installation. Si on vous le demande, saisissez ce code dans le champ « Code conseiller » en créant votre compte.
+              </div>
+            )}
+
             <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row md:justify-start">
               <StoreBadge
                 href={APP_STORE_URL}
@@ -143,7 +152,7 @@ export default function DownloadClient({ products }: { products: DownloadProduct
                 imageClassName="h-[64px] w-auto sm:h-[54px]"
               />
               <StoreBadge
-                href={PLAY_STORE_URL}
+                href={playStoreHref}
                 imageSrc={PLAY_STORE_BADGE_URL}
                 alt="Disponible sur Google Play"
                 imageClassName="h-[78px] w-auto sm:h-[66px]"
@@ -306,7 +315,7 @@ export default function DownloadClient({ products }: { products: DownloadProduct
                 imageClassName="h-[60px] w-auto sm:h-[50px]"
               />
               <StoreBadge
-                href={PLAY_STORE_URL}
+                href={playStoreHref}
                 imageSrc={PLAY_STORE_BADGE_URL}
                 alt="Disponible sur Google Play"
                 imageClassName="h-[73px] w-auto sm:h-[61px]"

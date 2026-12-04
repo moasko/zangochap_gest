@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import PublicLayout from "@/components/public/PublicLayout";
 import DownloadClient from "./DownloadClient";
 import prisma from "@/lib/prisma";
+import { findReferralByCode } from "@/modules/app-referral/referral.server";
 import {
   DEFAULT_OG_IMAGE,
   SITE_LOCALE,
@@ -47,7 +48,12 @@ export const metadata: Metadata = {
   },
 };
 
-export default async function DownloadsPage() {
+export default async function DownloadsPage({ searchParams }: { searchParams: Promise<{ conseiller?: string }> }) {
+  const { conseiller } = await searchParams;
+  // T-033 : code du commercial venu par son lien court (/app/<CODE>), s'il existe.
+  const advisorCode = conseiller
+    ? await findReferralByCode(conseiller).then((referral) => referral?.code ?? null).catch(() => null)
+    : null;
   const breadcrumbSchema = getBreadcrumbSchema([
     { name: "Accueil", url: SITE_URL },
     { name: "Telecharger l'application", url: `${SITE_URL}/downloads` },
@@ -98,7 +104,7 @@ export default async function DownloadsPage() {
           __html: JSON.stringify(breadcrumbSchema),
         }}
       />
-      <DownloadClient products={productCards} />
+      <DownloadClient products={productCards} advisorCode={advisorCode} />
     </PublicLayout>
   );
 }

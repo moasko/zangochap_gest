@@ -22,7 +22,7 @@ import {
   Upload, FileText, LogOut, ClipboardList,
   AlertTriangle, Settings, ChevronRight, ChevronLeft, History, Wallet, Warehouse,
   Image as ImageIcon, Menu, X, Bell, WifiOff, Landmark,
-  CheckCircle, Plus, Tag, MessageCircle, Undo2, Store, Zap, StickyNote, Trash2, CalendarDays, BellRing
+  CheckCircle, Plus, Tag, MessageCircle, Undo2, Store, Zap, StickyNote, Trash2, CalendarDays, BellRing, Smartphone
 } from "lucide-react";
 
 interface SidebarProps {
@@ -53,6 +53,7 @@ const NAV_FOR_ROLE: Record<string, (counts: SidebarCounts) => NavSection[]> = {
     { items: [{ label: 'Mes échanges', href: '/zangochap-manager/orders/exchanges', icon: <CalendarClock size={18} />, badge: counts.exchangePending }] },
     { items: [{ label: 'Dashboard', href: '/zangochap-manager/dashboard', icon: <LayoutDashboard size={18} /> }, { label: 'Répertoire', href: '/zangochap-manager/directory', icon: <Users size={18} /> }] },
     { title: 'Commandes', items: [{ label: 'Toutes les commandes', href: '/zangochap-manager/orders', icon: <ShoppingBag size={18} />, badge: counts.orders }, { label: 'À traiter (site)', href: '/zangochap-manager/orders/to-process', icon: <AlertTriangle size={18} />, badge: counts.toProcess }, { label: 'Fiche de rappel', href: '/zangochap-manager/orders/non-packed', icon: <Package size={18} /> }, { label: 'Commandes récupérées', href: '/zangochap-manager/orders/recovered', icon: <RotateCcw size={18} /> }, { label: 'Nouvelle commande', href: '/zangochap-manager/orders/new', icon: <ClipboardList size={18} /> }] },
+    { title: 'Application', items: [{ label: 'Mon lien appli', href: '/zangochap-manager/app-referral', icon: <Smartphone size={18} /> }] },
     { title: 'Catalogue', items: [{ label: 'Tous les produits', href: '/zangochap-manager/products', icon: <Box size={18} /> }, { label: 'Ajouter un produit', href: '/zangochap-manager/products/new', icon: <Plus size={18} /> }] },
     { title: 'Clients', items: [{ label: 'CRM Clients', href: '/zangochap-manager/admin/crm', icon: <Users size={18} /> }] },
   ],
@@ -126,6 +127,7 @@ const NAV_FOR_ROLE: Record<string, (counts: SidebarCounts) => NavSection[]> = {
         { label: 'Top Produits', href: '/zangochap-manager/admin/top-products', icon: <BarChart3 size={18} /> },
         { label: 'Satisfaction produits', href: '/zangochap-manager/admin/satisfaction', icon: <Smile size={18} /> },
         { label: 'Performance Équipe', href: '/zangochap-manager/admin/performance', icon: <BarChart3 size={18} /> },
+        { label: 'Installations appli', href: '/zangochap-manager/app-referral', icon: <Smartphone size={18} /> },
         { label: 'Importation', href: '/zangochap-manager/admin/import', icon: <Upload size={18} /> },
         { label: 'Comptabilite', href: '/zangochap-manager/accounting', icon: <Landmark size={18} /> },
         { label: 'Règlements', href: '/zangochap-manager/admin/settlements', icon: <Wallet size={18} /> },
