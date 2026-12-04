@@ -489,6 +489,7 @@ model Product {
   createdAt         DateTime         @default(now())
   updatedAt         DateTime         @updatedAt
   orderItems        OrderItem[]
+  satisfactions     ProductSatisfaction[]
   promoCodes        PromoCode[]      @relation("PromoProducts")
 
   @@index([categoryId])
@@ -636,6 +637,8 @@ model Order {
   hasIssue              Boolean @default(false)
   issueType             String?
 
+  satisfactions         ProductSatisfaction[]
+
   isLabeled             Boolean   @default(false)
   labeledAt             DateTime?
   labeledByName         String?
@@ -677,10 +680,34 @@ model OrderItem {
   productId   String?
   variant     ProductVariant? @relation(fields: [variantId], references: [id], onDelete: SetNull)
   variantId   String?
+  satisfaction ProductSatisfaction?
 
   @@index([orderId])
   @@index([productId])
   @@index([variantId])
+}
+
+// T-027 : avis du client par produit, saisi par un commercial après la livraison.
+// Une seule ligne par article de commande : une correction remplace la réponse,
+// l'ancienne valeur reste dans Order.history.
+model ProductSatisfaction {
+  id          String    @id @default(cuid())
+  order       Order     @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  orderId     String
+  orderItem   OrderItem @relation(fields: [orderItemId], references: [id], onDelete: Cascade)
+  orderItemId String    @unique
+  product     Product?  @relation(fields: [productId], references: [id], onDelete: SetNull)
+  productId   String?
+  satisfied   Boolean
+  comment     String?   @db.Text
+  authorId    String?
+  authorName  String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([orderId])
+  @@index([productId])
+  @@index([createdAt])
 }
 
 model GiftApprovalRequest {

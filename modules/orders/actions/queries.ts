@@ -102,7 +102,29 @@ export async function getOrdersListData(params: OrdersQueryParams, user: Session
     prisma.order.count({ where }),
   ]);
 
-  return { orders, totalCount, page, pageSize: ORDERS_PAGE_SIZE };
+  // T-027 : nombre d'avis de satisfaction par commande, pour le badge de la liste.
+  // Requête séparée : si la table n'existe pas encore (SQL non appliqué), la liste
+  // des commandes s'affiche quand même, sans badge.
+  const satisfactionCounts = new Map<string, number>();
+  if (orders.length > 0) {
+    try {
+      const rows = await prisma.productSatisfaction.groupBy({
+        by: ["orderId"],
+        where: { orderId: { in: orders.map((order) => order.id) } },
+        _count: { _all: true },
+      });
+      for (const row of rows) satisfactionCounts.set(row.orderId, row._count._all);
+    } catch (error) {
+      console.error("[orders] satisfaction indisponible :", error instanceof Error ? error.message : error);
+    }
+  }
+
+  return {
+    orders: orders.map((order) => ({ ...order, satisfactionCount: satisfactionCounts.get(order.id) ?? 0 })),
+    totalCount,
+    page,
+    pageSize: ORDERS_PAGE_SIZE,
+  };
 }
 
 export async function getOrdersStaffData() {

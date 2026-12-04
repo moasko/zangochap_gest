@@ -19,6 +19,10 @@ import {
 } from "@/components/UI";
 import Modal from "@/components/Modal";
 import WhatsAppSendModal from "./_components/WhatsAppSendModal";
+import SatisfactionModal from "./_components/SatisfactionModal";
+import { canRecordSatisfaction } from "@/modules/orders/satisfaction";
+
+type SatisfactionOrder = React.ComponentProps<typeof SatisfactionModal>["order"];
 import { useToast } from "@/components/Toast";
 import {
   updateOrderStatus,
@@ -72,6 +76,7 @@ import {
   CalendarClock,
   MoreHorizontal,
   CreditCard,
+  Smile,
 } from "lucide-react";
 
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -593,6 +598,9 @@ export default function OrdersClient({
 
   // Commande pour laquelle le modal d'envoi WhatsApp (apercu + API) est ouvert.
   const [whatsAppOrder, setWhatsAppOrder] = useState<any>(null);
+
+  // T-027 : commande dont on saisit la satisfaction client.
+  const [satisfactionOrder, setSatisfactionOrder] = useState<SatisfactionOrder | null>(null);
 
   const [previewImage, setPreviewImage] = useState<string | null>(null);
 
@@ -6158,6 +6166,23 @@ Ne passez pas à côté de cette belle surprise ! 😍🔥`;
                       <td data-label="Statut">
                         <StatusBadge status={order.status} />
 
+                        {order.satisfactionCount > 0 && (
+                          <div
+                            title={`Satisfaction client saisie pour ${order.satisfactionCount} produit(s)`}
+                            style={{
+                              fontSize: 10,
+                              color: "var(--green, #16a34a)",
+                              marginTop: 4,
+                              fontWeight: 700,
+                              display: "flex",
+                              alignItems: "center",
+                              gap: 4,
+                            }}
+                          >
+                            <Smile size={10} /> Satisfaction saisie
+                          </div>
+                        )}
+
                         {order.status === "ON_DELIVERY" &&
                           order.deliverymanName && (
                             <div
@@ -6407,6 +6432,7 @@ Ne passez pas à côté de cette belle surprise ! 😍🔥`;
           onDelete={handleDelete}
           onAssign={handleAssign}
           onWhatsApp={(o: any) => setWhatsAppOrder(o)}
+          onSatisfaction={setSatisfactionOrder}
           onReproDispo={handleReproDispo}
           onReprogram={() => {
             setOrderToReprogram(selectedOrder);
@@ -6499,6 +6525,19 @@ Ne passez pas à côté de cette belle surprise ! 😍🔥`;
           order={whatsAppOrder}
           onClose={() => setWhatsAppOrder(null)}
           onOpenWaMe={handleWhatsApp}
+        />
+      )}
+
+      {satisfactionOrder && (
+        <SatisfactionModal
+          order={satisfactionOrder}
+          onClose={() => setSatisfactionOrder(null)}
+          onSaved={() => {
+            // Le détail affiché n'a pas le nouvel historique : on le ferme.
+            setSelectedOrder(null);
+            queryClient.invalidateQueries({ queryKey: ["orders"] });
+            router.refresh();
+          }}
         />
       )}
 
@@ -6858,6 +6897,7 @@ function OrderDetailModal({
   onDelete,
   onAssign,
   onWhatsApp,
+  onSatisfaction,
   onReproDispo,
   onReprogram,
   deliverymen,
@@ -6882,6 +6922,8 @@ function OrderDetailModal({
   onAssign: (id: string, dId: string) => void;
 
   onWhatsApp: (order: any) => void;
+
+  onSatisfaction: (order: SatisfactionOrder) => void;
 
   onReproDispo: (id: string, date: string, note: string) => void;
 
@@ -7140,6 +7182,16 @@ function OrderDetailModal({
                       <Ban size={14} /> Annuler
                     </button>
                   </>
+                )}
+
+                {canRecordSatisfaction(user?.role, order.status) && (isAdmin || isOwner) && (
+                  <button
+                    className="btn-secondary"
+                    onClick={() => onSatisfaction(order)}
+                    disabled={isPending}
+                  >
+                    <Smile size={14} /> Satisfaction client
+                  </button>
                 )}
 
                 <button
