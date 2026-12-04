@@ -5,6 +5,7 @@
 - Règle unique `modules/products/availability.ts` : stock disponible = stock physique − quantités des commandes actives non encore emballées (`stockDecremented = false`, hors statuts terminés, cadeaux et articles perso). Uniquement pour `stockMode = BLOCKING` ; MANAGED et ALWAYS_AVAILABLE inchangés (rupture commandable).
 - Contrôle final dans la transaction de `createOrderWithContext` (verrou `FOR UPDATE` sur les produits concernés), sauf reprogrammations ; contrôle aussi dans `updateOrderDetails` pour les quantités augmentées. `createOrder` renvoie l'erreur comme donnée (message masqué par Next.js sinon).
 - Masqués : boutique (accueil, shop, recherche), catalogue mobile (cache 60 s) ; page produit / fiche mobile par lien direct à 0 « Indisponible » ; panier mobile refusé (`OUT_OF_STOCK`) ; back-office : carte et variantes grisées « Stock épuisé ».
+- Testé en production le 04/12 (VESTE B78 à 0, BLAZER ORANGE à 1, commande test annulée) : masquage, refus serveur au-delà du stock, retour après annulation. Correctif suivant : le « + » du panier back-office (`NewOrderClient.tsx`, `getBlockingRemaining`) est plafonné au stock disponible ; non vérifié en navigateur avant déploiement.
 
 ## 2026-12-04 — Type de stock par produit (T-031)
 
