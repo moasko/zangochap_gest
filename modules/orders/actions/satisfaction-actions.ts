@@ -8,7 +8,6 @@ import prisma from "@/lib/prisma";
 import type { Prisma } from "@prisma/client";
 import { getSession } from "@/modules/auth/actions";
 import { revalidatePath } from "next/cache";
-import { checkOrderAccess } from "../helpers";
 import {
   SATISFACTION_COMMENT_MAX,
   SATISFACTION_ROLES,
@@ -29,6 +28,8 @@ export type SatisfactionLine = {
     satisfied: boolean;
     comment: string | null;
     authorName: string | null;
+    createdAt: string;
+    updatedByName: string | null;
     updatedAt: string;
   } | null;
 };
@@ -53,7 +54,8 @@ async function loadOrderForSatisfaction(orderId: string): Promise<
   }
   const order = await findOrder(orderId);
   if (!order || order.deletedAt) return { success: false, error: "Commande introuvable." };
-  if (!checkOrderAccess(order, session)) return { success: false, error: "Accès refusé à cette commande." };
+  // Tout le call center peut saisir l'avis sur n'importe quelle commande livrée,
+  // pas seulement le commercial qui l'a enregistrée.
   if (!SATISFACTION_STATUSES.includes(order.status)) {
     return { success: false, error: "La satisfaction ne peut être saisie que sur une commande livrée." };
   }
@@ -86,6 +88,8 @@ export async function getOrderSatisfaction(orderId: string): Promise<{ success: 
         satisfied: item.satisfaction.satisfied,
         comment: item.satisfaction.comment,
         authorName: item.satisfaction.authorName,
+        createdAt: item.satisfaction.createdAt.toISOString(),
+        updatedByName: item.satisfaction.updatedByName,
         updatedAt: item.satisfaction.updatedAt.toISOString(),
       }
       : null,
@@ -146,7 +150,8 @@ export async function saveOrderSatisfaction(
           authorId: session.id,
           authorName,
         },
-        update: { satisfied: entry.satisfied, comment, authorId: session.id, authorName },
+        // L'auteur de la première saisie est conservé ; on note qui a modifié.
+        update: { satisfied: entry.satisfied, comment, updatedById: session.id, updatedByName: authorName },
       });
       saved += 1;
 

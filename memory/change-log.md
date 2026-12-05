@@ -1,5 +1,12 @@
 # Journal de mémoire IA
 
+## 2026-12-05 — Satisfaction client ouverte à tout le call center
+
+- Demande du propriétaire : tout commercial (call center) peut saisir la satisfaction client de n'importe quelle commande livrée ou partiellement livrée, pas seulement celui qui l'a enregistrée. Admin et développeur inchangés ; livreur, emballage, stock et collecte toujours exclus.
+- `modules/orders/actions/satisfaction-actions.ts` : contrôle `checkOrderAccess` (propriétaire de la commande) retiré, le contrôle du rôle et du statut reste. `OrdersClient.tsx` : bouton « Satisfaction client » affiché sans la condition admin/propriétaire. L'historique de la commande garde le nom de celui qui a saisi l'avis.
+- Le commercial trouve les commandes des autres avec la vue « toutes » de la liste. TypeScript OK, lint sans nouvelle erreur. Non vérifié dans le navigateur avec un compte commercial.
+- Qui a saisi / qui a modifié : colonnes `updatedById`, `updatedByName` sur `ProductSatisfaction` (SQL `prisma/manual-migrations/add_satisfaction_updated_by.sql`, à appliquer AVANT le déploiement). L'auteur (`authorId`, `authorName`) n'est plus écrasé à la modification. Affiché dans la fenêtre de saisie (« Saisi par X le… / Modifié par Y le… ») et dans le détail des avis de `/admin/satisfaction` ; le classement par auteur compte celui qui a saisi en premier. Les avis modifiés avant ce changement gardent comme auteur le dernier qui les a modifiés (le vrai premier auteur reste lisible dans l'historique de la commande). TypeScript OK, lint OK. SQL appliqué le 05/12 par le propriétaire. Vérifié en local (développeur) : page `/admin/satisfaction` et détail des avis chargés, fenêtre de saisie affiche « Saisi par … le … », aucune erreur console. Non vérifié : l'enregistrement d'une modification (pour ne pas écrire dans une vraie commande) et un compte commercial.
+
 ## 2026-12-04 — Bilan du mois pour l'écran de l'équipe
 
 - Page `/zangochap-manager/admin/monthly-recap` (admin et développeur ; menu Statistiques → « Bilan du mois (écran) ») : diaporama plein écran animé (framer-motion) qui enchaîne introduction → bilan global → pour chaque équipe active (commerciale, livraison, emballage, collecte) un bilan d'équipe avec podium puis une diapositive par personne → champions du mois.

@@ -71,7 +71,9 @@ export async function loadSatisfactionReviews(filters: SatisfactionStatsFilters)
       satisfied: true,
       comment: true,
       authorName: true,
+      updatedByName: true,
       createdAt: true,
+      updatedAt: true,
       orderItem: { select: { name: true, size: true, color: true } },
       product: { select: { name: true, category: { select: { name: true } } } },
       order: {
@@ -109,6 +111,8 @@ export async function loadSatisfactionReviews(filters: SatisfactionStatsFilters)
       customerName: row.order.customerName,
       commercialName: row.order.commercialName,
       authorName: row.authorName,
+      updatedByName: row.updatedByName,
+      updatedAt: row.updatedAt.toISOString(),
       satisfied: row.satisfied,
       comment: row.comment,
       createdAt: row.createdAt.toISOString(),

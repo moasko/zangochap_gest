@@ -301,7 +301,14 @@ export default function SatisfactionStatsClient({
                       </span>
                     </td>
                     <td style={{ maxWidth: 320, whiteSpace: "normal" }}>{review.comment || "—"}</td>
-                    <td>{review.authorName || "—"}</td>
+                    <td>
+                      {review.authorName || "—"}
+                      {review.updatedByName && (
+                        <div style={{ fontSize: 11, color: "var(--brown-soft, #6b4838)" }}>
+                          Modifié par {review.updatedByName}, le {new Date(review.updatedAt).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" })}
+                        </div>
+                      )}
+                    </td>
                   </tr>
                 ))}
               </tbody>
