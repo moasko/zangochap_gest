@@ -20,7 +20,10 @@ export type SatisfactionReview = {
   orderRef: string | null;
   customerName: string;
   commercialName: string | null;
+  /** Première saisie ; updatedByName = dernière modification, s'il y en a eu. */
   authorName: string | null;
+  updatedByName: string | null;
+  updatedAt: string;
   satisfied: boolean;
   comment: string | null;
   createdAt: string;

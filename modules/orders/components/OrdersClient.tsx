@@ -7223,7 +7223,7 @@ function OrderDetailModal({
                   </>
                 )}
 
-                {canRecordSatisfaction(user?.role, order.status) && (isAdmin || isOwner) && (
+                {canRecordSatisfaction(user?.role, order.status) && (
                   <button
                     className="btn-secondary"
                     onClick={() => onSatisfaction(order)}

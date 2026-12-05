@@ -165,7 +165,13 @@ export default function SatisfactionModal({
                   </div>
                   {line.satisfaction && (
                     <div style={{ fontSize: 11, color: "var(--brown-soft, #6b4838)" }}>
-                      Dernière saisie : {line.satisfaction.authorName || "—"}, le {new Date(line.satisfaction.updatedAt).toLocaleString("fr-FR")}
+                      Saisi par <strong>{line.satisfaction.authorName || "—"}</strong>, le {new Date(line.satisfaction.createdAt).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" })}
+                      {line.satisfaction.updatedByName && (
+                        <>
+                          <br />
+                          Modifié par <strong>{line.satisfaction.updatedByName}</strong>, le {new Date(line.satisfaction.updatedAt).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" })}
+                        </>
+                      )}
                     </div>
                   )}
                 </div>

@@ -702,10 +702,13 @@ model ProductSatisfaction {
   productId   String?
   satisfied   Boolean
   comment     String?   @db.Text
-  authorId    String?
-  authorName  String?
-  createdAt   DateTime  @default(now())
-  updatedAt   DateTime  @updatedAt
+  // Auteur = première saisie (jamais écrasé) ; updatedBy = dernière modification.
+  authorId      String?
+  authorName    String?
+  updatedById   String?
+  updatedByName String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
 
   @@index([orderId])
   @@index([productId])
