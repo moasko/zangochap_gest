@@ -10,7 +10,6 @@ import prisma from "@/lib/prisma";
 import type { Prisma } from "@prisma/client";
 import { getSession } from "@/modules/auth/actions";
 import { revalidatePath } from "next/cache";
-import { checkOrderAccess } from "../helpers";
 import { isRecoveryEligible, RECOVERY_NOTE_MAX, RECOVERY_ROLES } from "../recovery";
 
 type Session = NonNullable<Awaited<ReturnType<typeof getSession>>>;
@@ -65,7 +64,8 @@ async function loadOrder(orderId: string): Promise<{ success: true; session: Ses
   }
   const order = await findOrder(orderId);
   if (!order || order.deletedAt) return { success: false, error: "Commande introuvable." };
-  if (!checkOrderAccess(order, session)) return { success: false, error: "Accès refusé à cette commande." };
+  // Tout le call center peut déclarer la récupération de n'importe quelle commande,
+  // pas seulement celle qu'il a enregistrée.
   if (!isRecoveryEligible({ status: order.status, type: order.type, history: order.history, hasRecovery: Boolean(order.recovery) })) {
     return { success: false, error: "Seule une commande retournée ou reprogrammée peut être déclarée récupérée." };
   }

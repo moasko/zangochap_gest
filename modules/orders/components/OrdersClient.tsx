@@ -7233,7 +7233,7 @@ function OrderDetailModal({
                   </button>
                 )}
 
-                {canRecordRecovery(user?.role, { status: order.status, type: order.type, history: order.history, hasRecovery: Boolean(order.recovery) }) && (isAdmin || isOwner) && (
+                {canRecordRecovery(user?.role, { status: order.status, type: order.type, history: order.history, hasRecovery: Boolean(order.recovery) }) && (
                   <button
                     className="btn-secondary"
                     onClick={() => onRecovery(order)}

@@ -14,6 +14,12 @@ export type RecoveryFilters = {
   basis?: RecoveryDateBasis;
   commercialId?: string;
   state?: RecoveryState;
+  /** Recherche libre : référence, nom ou téléphone du client. */
+  q?: string;
+  /** Commercial qui a enregistré la commande. */
+  orderCommercialId?: string;
+  /** Statut de la commande lors de la saisie (RETURNED, REPROGRAMMED…). */
+  fromStatus?: string;
   /** Commercial connecté : ne voit que ses récupérations et celles de ses commandes. */
   restrictToUserId?: string;
 };
@@ -59,9 +65,24 @@ export async function loadRecoveries(filters: RecoveryFilters) {
   const endExclusive = day(filters.to);
   if (endExclusive) endExclusive.setUTCDate(endExclusive.getUTCDate() + 1);
 
+  const search = String(filters.q || "").trim().slice(0, 80);
+  const orderWhere: Prisma.OrderWhereInput = {
+    deletedAt: null,
+    ...(filters.orderCommercialId ? { commercialId: filters.orderCommercialId } : {}),
+    ...(search
+      ? {
+        OR: [
+          { ref: { contains: search, mode: "insensitive" } },
+          { customerName: { contains: search, mode: "insensitive" } },
+          { customerPhone: { contains: search.replace(/\s+/g, "") } },
+        ],
+      }
+      : {}),
+  };
   const where: Prisma.OrderRecoveryWhereInput = {
-    order: { deletedAt: null },
+    order: orderWhere,
     ...(filters.commercialId ? { commercialId: filters.commercialId } : {}),
+    ...(filters.fromStatus ? { fromStatus: filters.fromStatus } : {}),
   };
   if (filters.restrictToUserId) {
     where.OR = [{ commercialId: filters.restrictToUserId }, { order: { commercialId: filters.restrictToUserId } }];
