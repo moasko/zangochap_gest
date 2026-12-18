@@ -42,17 +42,57 @@ function formatDate(value: string | null) {
   return value ? new Date(value).toLocaleDateString("fr-FR") : "—";
 }
 
+type Params = {
+  from?: string;
+  to?: string;
+  basis?: string;
+  commercialId?: string;
+  orderCommercialId?: string;
+  fromStatus?: string;
+  state?: string;
+  q?: string;
+};
+
+function isoDay(date: Date) {
+  return date.toISOString().slice(0, 10);
+}
+
+/** Raccourcis de période (Abidjan = UTC). */
+function periodShortcuts(now = new Date()) {
+  const today = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
+  const daysAgo = (n: number) => new Date(today.getTime() - n * 86400000);
+  const monthStart = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), 1));
+  const lastMonthStart = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth() - 1, 1));
+  const lastMonthEnd = new Date(monthStart.getTime() - 86400000);
+  return [
+    { label: "Aujourd'hui", from: isoDay(today), to: isoDay(today) },
+    { label: "Hier", from: isoDay(daysAgo(1)), to: isoDay(daysAgo(1)) },
+    { label: "7 jours", from: isoDay(daysAgo(6)), to: isoDay(today) },
+    { label: "Ce mois", from: isoDay(monthStart), to: isoDay(today) },
+    { label: "Mois dernier", from: isoDay(lastMonthStart), to: isoDay(lastMonthEnd) },
+    { label: "Tout", from: "", to: "" },
+  ];
+}
+
+function hrefWith(params: Params, patch: Partial<Params>) {
+  const query = new URLSearchParams();
+  for (const [key, value] of Object.entries({ ...params, ...patch })) {
+    if (value) query.set(key, value);
+  }
+  const text = query.toString();
+  return `/zangochap-manager/orders/recovered${text ? `?${text}` : ""}`;
+}
+
 export default async function RecoveredOrdersPage({
   searchParams,
 }: {
-  searchParams: Promise<{ from?: string; to?: string; basis?: string; commercialId?: string; state?: string }>;
+  searchParams: Promise<Params>;
 }) {
   const user = await getSession();
   const role = String(user?.role || "").toLowerCase();
   if (!user || !RECOVERY_ROLES.includes(role)) {
     return <div className="content"><div className="empty"><h4>Accès refusé</h4></div></div>;
   }
-  const isCommercial = role === "commercial";
 
   const params = await searchParams;
   const basis = params.basis === "intervention" ? "intervention" : "delivery";
@@ -65,8 +105,11 @@ export default async function RecoveredOrdersPage({
       to: params.to,
       basis,
       state,
+      // Tout le call center voit toutes les récupérations, comme l'admin.
       commercialId: params.commercialId,
-      restrictToUserId: isCommercial ? user.id : undefined,
+      orderCommercialId: params.orderCommercialId,
+      fromStatus: params.fromStatus,
+      q: params.q,
     });
   } catch (error) {
     // Cas attendu tant que prisma/manual-migrations/add_order_recovery.sql n'est pas appliqué.
@@ -80,6 +123,11 @@ export default async function RecoveredOrdersPage({
   }
   const { rows, totals } = loaded;
   const commercials = await prisma.user.findMany({ where: { role: { in: ["COMMERCIAL", "ADMIN"] } }, select: { id: true, name: true }, orderBy: { name: "asc" } });
+  const fromStatuses = (await prisma.orderRecovery.findMany({ distinct: ["fromStatus"], select: { fromStatus: true } }))
+    .map((row) => row.fromStatus)
+    .sort((a, b) => (STATUS_LABELS[a] || a).localeCompare(STATUS_LABELS[b] || b, "fr"));
+  const shortcuts = periodShortcuts();
+  const activeFilters = [params.q, params.commercialId, params.orderCommercialId, params.fromStatus, params.from, params.to].filter(Boolean).length;
 
   const recoveredRows = rows.filter((row) => row.recovered);
   const recoveredAmount = recoveredRows.reduce((sum, row) => sum + row.amount, 0);
@@ -90,7 +138,28 @@ export default async function RecoveredOrdersPage({
       <Topbar title="Commandes" subtitle="récupérées" />
       <div className="content animate-fade-in">
         <form method="get" style={{ background: "white", padding: "16px 20px", borderRadius: 16, marginBottom: 24, border: "1px solid var(--line)" }}>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 6, alignItems: "center", marginBottom: 14 }}>
+            <span style={{ ...labelStyle, marginBottom: 0, marginRight: 4 }}>Période</span>
+            {shortcuts.map((shortcut) => {
+              const active = (params.from || "") === shortcut.from && (params.to || "") === shortcut.to;
+              return (
+                <a
+                  key={shortcut.label}
+                  href={hrefWith(params, { from: shortcut.from, to: shortcut.to })}
+                  className={active ? "btn-orange" : "btn-secondary"}
+                  style={{ height: 30, padding: "0 12px", fontSize: 12, display: "inline-flex", alignItems: "center" }}
+                  aria-current={active ? "true" : undefined}
+                >
+                  {shortcut.label}
+                </a>
+              );
+            })}
+          </div>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(170px, 1fr))", gap: 16, alignItems: "end" }}>
+            <div style={{ gridColumn: "span 2" }}>
+              <label style={labelStyle} htmlFor="rec-q">Recherche</label>
+              <input id="rec-q" type="search" name="q" defaultValue={params.q || ""} placeholder="Réf., nom ou téléphone du client" style={fieldStyle} />
+            </div>
             <div>
               <label style={labelStyle} htmlFor="rec-state">Commandes</label>
               <select id="rec-state" name="state" defaultValue={state} style={fieldStyle}>
@@ -121,9 +190,25 @@ export default async function RecoveredOrdersPage({
                 {commercials.map((commercial) => <option key={commercial.id} value={commercial.id}>{commercial.name}</option>)}
               </select>
             </div>
+            <div>
+              <label style={labelStyle} htmlFor="rec-order-commercial">Commercial de la commande</label>
+              <select id="rec-order-commercial" name="orderCommercialId" defaultValue={params.orderCommercialId || ""} style={fieldStyle}>
+                <option value="">Tous</option>
+                {commercials.map((commercial) => <option key={commercial.id} value={commercial.id}>{commercial.name}</option>)}
+              </select>
+            </div>
+            <div>
+              <label style={labelStyle} htmlFor="rec-from-status">Statut lors de la saisie</label>
+              <select id="rec-from-status" name="fromStatus" defaultValue={params.fromStatus || ""} style={fieldStyle}>
+                <option value="">Tous</option>
+                {fromStatuses.map((status) => <option key={status} value={status}>{STATUS_LABELS[status] || status}</option>)}
+              </select>
+            </div>
             <div style={{ display: "flex", gap: 8 }}>
               <button type="submit" className="btn-orange" style={{ height: 38 }}>Filtrer</button>
-              <a href="/zangochap-manager/orders/recovered" className="btn-secondary" style={{ height: 38, display: "inline-flex", alignItems: "center" }}>Effacer</a>
+              <a href="/zangochap-manager/orders/recovered" className="btn-secondary" style={{ height: 38, display: "inline-flex", alignItems: "center" }}>
+                Effacer{activeFilters > 0 ? ` (${activeFilters})` : ""}
+              </a>
             </div>
           </div>
           {basis === "delivery" && (params.from || params.to) && state !== "recovered" && (

@@ -1,5 +1,12 @@
 # Journal de mémoire IA
 
+## 2026-12-18 — Commandes récupérées ouvertes à tout le call center
+
+- Demande du propriétaire : tout commercial (call center) peut déclarer, corriger ou retirer la récupération de n'importe quelle commande éligible (retournée, reprogrammée, ou livrée après un retour), même s'il ne l'a pas enregistrée.
+- `modules/orders/actions/recovery-actions.ts` : contrôle `checkOrderAccess` (propriétaire) retiré ; rôle et éligibilité toujours contrôlés. `OrdersClient.tsx` : bouton « Commande récupérée » sans la condition admin/propriétaire.
+- Page `/orders/recovered` : tout le call center voit toutes les récupérations, comme l'admin (demande du propriétaire, `restrictToUserId` n'est plus passé). Filtres ajoutés : recherche (réf., nom ou téléphone du client), commercial de la commande, statut lors de la saisie, raccourcis de période (Aujourd'hui, Hier, 7 jours, Ce mois, Mois dernier, Tout) ; « Effacer » indique le nombre de filtres actifs.
+- TypeScript OK, lint sans nouvelle erreur. Non vérifié dans le navigateur (session locale expirée) ni avec un compte commercial.
+
 ## 2026-12-05 — Satisfaction client ouverte à tout le call center
 
 - Demande du propriétaire : tout commercial (call center) peut saisir la satisfaction client de n'importe quelle commande livrée ou partiellement livrée, pas seulement celui qui l'a enregistrée. Admin et développeur inchangés ; livreur, emballage, stock et collecte toujours exclus.

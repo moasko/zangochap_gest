@@ -8,7 +8,7 @@ export const RECOVERY_SOURCE_STATUSES = ["RETURNED", "REPROGRAMMED", "REPRO_DISP
 /** Statuts qui comptent la commande comme récupérée. */
 export const RECOVERED_STATUSES = ["DELIVERED", "PARTIALLY_DELIVERED"];
 
-/** Rôles autorisés (minuscules, comme dans la session). À confirmer avec le client. */
+/** Rôles autorisés (minuscules, comme dans la session), sur toute commande, quel que soit le commercial qui l'a enregistrée. */
 export const RECOVERY_ROLES = ["commercial", "admin", "developer"];
 
 export const RECOVERY_NOTE_MAX = 500;
