@@ -5,7 +5,8 @@
 - Demande du propriétaire : tout commercial (call center) peut déclarer, corriger ou retirer la récupération de n'importe quelle commande éligible (retournée, reprogrammée, ou livrée après un retour), même s'il ne l'a pas enregistrée.
 - `modules/orders/actions/recovery-actions.ts` : contrôle `checkOrderAccess` (propriétaire) retiré ; rôle et éligibilité toujours contrôlés. `OrdersClient.tsx` : bouton « Commande récupérée » sans la condition admin/propriétaire.
 - Page `/orders/recovered` : tout le call center voit toutes les récupérations, comme l'admin (demande du propriétaire, `restrictToUserId` n'est plus passé). Filtres ajoutés : recherche (réf., nom ou téléphone du client), commercial de la commande, statut lors de la saisie, raccourcis de période (Aujourd'hui, Hier, 7 jours, Ce mois, Mois dernier, Tout) ; « Effacer » indique le nombre de filtres actifs.
-- TypeScript OK, lint sans nouvelle erreur. Non vérifié dans le navigateur (session locale expirée) ni avec un compte commercial.
+- TypeScript OK, lint sans nouvelle erreur. Non vérifié dans le navigateur (session locale expirée) ni avec un compte commercial. Fusionné dans master (PR #34).
+- Ensuite (demande du propriétaire) : toute commande non annulée est éligible, quel que soit son statut (`isRecoveryEligible`) ; elle ne compte comme récupérée qu'une fois livrée. Vérifié en local : bouton présent sur YP33302 (emballée). Le bouton, renommé « Récupérer » (l'infobulle dit qui l'a récupérée), est dans la fiche de la commande → « Actions de la commande ». TypeScript OK, lint OK. Vérifié en local (développeur) : bouton présent sur une commande livrée sans retour ; page `/orders/recovered` avec les nouveaux filtres, raccourci « Ce mois » (01/12 → 18/12) actif ; aucune erreur console ; aucune récupération enregistrée en base pour l'instant. Non vérifié : enregistrement d'une récupération, compte commercial.
 
 ## 2026-12-05 — Satisfaction client ouverte à tout le call center
 

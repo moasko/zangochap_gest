@@ -48,19 +48,15 @@ export type RecoveryEligibilityOrder = {
 };
 
 /**
- * Commande sur laquelle on peut déclarer une récupération :
- * - elle est retournée ou reprogrammée ;
- * - c'est une commande « Reprogrammé » (nouvelle commande créée par la reprogrammation) ;
- * - elle est livrée et son historique montre un retour ou une reprogrammation (saisie après coup) ;
- * - une récupération existe déjà (correction ou retrait).
+ * Commande sur laquelle on peut déclarer une récupération : toute commande non
+ * annulée (demande du propriétaire), ou une commande qui a déjà une récupération
+ * (correction ou retrait). Elle ne compte comme récupérée qu'une fois livrée.
  */
 export function isRecoveryEligible(order: RecoveryEligibilityOrder) {
   const status = String(order.status || "").toUpperCase();
   if (order.hasRecovery) return true;
-  if (status === "CANCELLED") return false;
-  if (RECOVERY_SOURCE_STATUSES.includes(status)) return true;
-  if (order.type === "Reprogrammé") return true;
-  return RECOVERED_STATUSES.includes(status) && lastReturnDate(order.history) !== null;
+  // Demande du propriétaire : toute commande non annulée, quel que soit son statut.
+  return status !== "CANCELLED";
 }
 
 export function canRecordRecovery(role: string | null | undefined, order: RecoveryEligibilityOrder) {
