@@ -67,7 +67,7 @@ async function loadOrder(orderId: string): Promise<{ success: true; session: Ses
   // Tout le call center peut déclarer la récupération de n'importe quelle commande,
   // pas seulement celle qu'il a enregistrée.
   if (!isRecoveryEligible({ status: order.status, type: order.type, history: order.history, hasRecovery: Boolean(order.recovery) })) {
-    return { success: false, error: "Seule une commande retournée ou reprogrammée peut être déclarée récupérée." };
+    return { success: false, error: "Une commande annulée ne peut pas être déclarée récupérée." };
   }
   return { success: true, session, order };
 }

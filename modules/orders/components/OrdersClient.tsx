@@ -7240,7 +7240,7 @@ function OrderDetailModal({
                     disabled={isPending}
                     title={order.recovery ? `Récupérée par ${order.recovery.commercialName}` : "Déclarer le commercial qui a récupéré la commande"}
                   >
-                    <RotateCcw size={14} /> {order.recovery ? "Récupération" : "Récupérée par un commercial"}
+                    <RotateCcw size={14} /> Récupérer
                   </button>
                 )}
 
