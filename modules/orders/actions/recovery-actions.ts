@@ -1,16 +1,17 @@
 "use server";
 
 // T-029 : déclarer qu'une commande retournée ou reprogrammée a été récupérée
-// grâce à un commercial. Toute personne autorisée peut corriger ou retirer
-// l'information ; chaque changement est tracé dans l'historique de la commande.
+// grâce à un commercial. Tout le call center peut la déclarer ; seuls un
+// administrateur ou un développeur peuvent ensuite la corriger ou la retirer.
+// Chaque changement est tracé dans l'historique de la commande.
 // Les erreurs attendues sont renvoyées comme données (Next.js masque en
 // production le message des erreurs jetées par une Server Action).
 
 import prisma from "@/lib/prisma";
-import type { Prisma } from "@prisma/client";
+import { Prisma } from "@prisma/client";
 import { getSession } from "@/modules/auth/actions";
 import { revalidatePath } from "next/cache";
-import { isRecoveryEligible, RECOVERY_NOTE_MAX, RECOVERY_ROLES } from "../recovery";
+import { canManageRecovery, isRecoveryEligible, RECOVERY_NOTE_MAX, RECOVERY_ROLES } from "../recovery";
 
 type Session = NonNullable<Awaited<ReturnType<typeof getSession>>>;
 type Failure = { success: false; error: string };
@@ -95,7 +96,7 @@ async function listCommercials(): Promise<RecoveryCommercial[]> {
 }
 
 export async function getOrderRecovery(orderId: string): Promise<
-  | { success: true; recovery: RecoveryInfo | null; commercials: RecoveryCommercial[]; orderCommercialId: string | null }
+  | { success: true; recovery: RecoveryInfo | null; commercials: RecoveryCommercial[]; orderCommercialId: string | null; canManage: boolean }
   | Failure
 > {
   const loaded = await loadOrder(orderId);
@@ -105,6 +106,7 @@ export async function getOrderRecovery(orderId: string): Promise<
     recovery: loaded.order.recovery ? toInfo(loaded.order.recovery) : null,
     commercials: await listCommercials(),
     orderCommercialId: loaded.order.commercialId,
+    canManage: canManageRecovery(loaded.session.role),
   };
 }
 
@@ -136,6 +138,9 @@ export async function saveOrderRecovery(orderId: string, input: RecoveryInput): 
   const loaded = await loadOrder(orderId);
   if (!loaded.success) return loaded;
   const { session, order } = loaded;
+  if (order.recovery && !canManageRecovery(session.role)) {
+    return { success: false, error: "Cette récupération est déjà saisie. Seul un administrateur peut la modifier." };
+  }
 
   const commercialId = String(input?.commercialId || "");
   if (!commercialId) return { success: false, error: "Choisissez le commercial qui a récupéré la commande." };
@@ -169,39 +174,46 @@ export async function saveOrderRecovery(orderId: string, input: RecoveryInput): 
 
   const commercialName = commercial.name.trim();
   const next = { commercialName, interventionAt, note };
-  await prisma.$transaction(async (tx) => {
-    await tx.orderRecovery.upsert({
-      where: { orderId: order.id },
-      create: {
-        orderId: order.id,
-        commercialId: commercial.id,
-        commercialName,
-        interventionAt,
-        note,
-        fromStatus: order.status,
-        createdById: session.id,
-        createdByName: authorName,
-        updatedById: session.id,
-        updatedByName: authorName,
-      },
-      update: {
-        commercialId: commercial.id,
-        commercialName,
-        interventionAt,
-        note,
-        updatedById: session.id,
-        updatedByName: authorName,
-      },
+  try {
+    await prisma.$transaction(async (tx) => {
+      if (previous) {
+        await tx.orderRecovery.update({
+          where: { orderId: order.id },
+          data: { commercialId: commercial.id, commercialName, interventionAt, note, updatedById: session.id, updatedByName: authorName },
+        });
+      } else {
+        // create (et non upsert) : une saisie faite entre-temps ne doit pas être écrasée.
+        await tx.orderRecovery.create({
+          data: {
+            orderId: order.id,
+            commercialId: commercial.id,
+            commercialName,
+            interventionAt,
+            note,
+            fromStatus: order.status,
+            createdById: session.id,
+            createdByName: authorName,
+            updatedById: session.id,
+            updatedByName: authorName,
+          },
+        });
+      }
+      await appendHistory(tx, order.id, {
+        at: new Date().toISOString(),
+        action: previous
+          ? `Récupération modifiée — ${describe(previous)} → ${describe(next)}`
+          : `Récupérée par un commercial — ${describe(next)}`,
+        by: session.email,
+        byName: authorName,
+      });
     });
-    await appendHistory(tx, order.id, {
-      at: new Date().toISOString(),
-      action: previous
-        ? `Récupération modifiée — ${describe(previous)} → ${describe(next)}`
-        : `Récupérée par un commercial — ${describe(next)}`,
-      by: session.email,
-      byName: authorName,
-    });
-  });
+  } catch (error) {
+    if (error instanceof Prisma.PrismaClientKnownRequestError) {
+      if (error.code === "P2002") return { success: false, error: "Cette récupération vient d'être saisie par quelqu'un d'autre. Rechargez la page." };
+      if (error.code === "P2025") return { success: false, error: "Cette récupération vient d'être retirée. Rechargez la page." };
+    }
+    throw error;
+  }
 
   refresh();
   return { success: true, changed: true };
@@ -211,6 +223,7 @@ export async function clearOrderRecovery(orderId: string): Promise<{ success: tr
   const loaded = await loadOrder(orderId);
   if (!loaded.success) return loaded;
   const { session, order } = loaded;
+  if (!canManageRecovery(session.role)) return { success: false, error: "Seul un administrateur peut retirer une récupération." };
   if (!order.recovery) return { success: false, error: "Aucune récupération à retirer." };
   const previous = order.recovery;
   const authorName = session.name || session.email || "Utilisateur";
