@@ -519,6 +519,8 @@ function StatusReasonModal({
     setDetails("");
     const tomorrow = new Date();
     tomorrow.setDate(tomorrow.getDate() + 1);
+    // Pas de livraison le dimanche : reporté au lundi.
+    if (tomorrow.getDay() === 0) tomorrow.setDate(tomorrow.getDate() + 1);
     setReproDeliveryDate(tomorrow.toISOString().split("T")[0]);
   }, [request?.orderId, request?.status]);
 
