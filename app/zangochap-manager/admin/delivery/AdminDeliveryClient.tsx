@@ -116,13 +116,11 @@ function dateInputValue(date: Date) {
   return `${year}-${month}-${day}`;
 }
 
-/** Delivery date = tomorrow, except Sat→Mon and Sun→Mon */
+/** Prochain jour de livraison : demain, sauf le dimanche (reporté au lundi). Le samedi est livré. */
 function getNextDeliveryDate() {
   const d = new Date();
-  d.setDate(d.getDate() + 1); // tomorrow
-  const day = d.getDay(); // 0=Sun, 6=Sat
-  if (day === 6) d.setDate(d.getDate() + 2); // Sat → Mon
-  else if (day === 0) d.setDate(d.getDate() + 1); // Sun → Mon
+  d.setDate(d.getDate() + 1);
+  if (d.getDay() === 0) d.setDate(d.getDate() + 1);
   return d;
 }
 
