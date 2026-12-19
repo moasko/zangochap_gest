@@ -1,7 +1,8 @@
 import { OrderStatus } from "@prisma/client";
 import prisma from "@/lib/prisma";
 import { getSession } from "@/modules/auth/actions";
-import type { PackingOrder } from "./types";
+import { currentCycleHistory, relaunchedAt } from "@/modules/orders/recovery";
+import type { PackingHistoryEntry, PackingOrder } from "./types";
 
 const PACKING_ORDER_STATUSES: OrderStatus[] = [
   OrderStatus.CONFIRMED,
@@ -22,7 +23,7 @@ export function assertPackingAccess(user: Awaited<ReturnType<typeof getSession>>
 }
 
 export async function getPackingOrders(): Promise<PackingOrder[]> {
-  return prisma.order.findMany({
+  const orders = await prisma.order.findMany({
     where: {
       deletedAt: null,
       status: { in: PACKING_ORDER_STATUSES },
@@ -33,7 +34,13 @@ export async function getPackingOrders(): Promise<PackingOrder[]> {
     orderBy: {
       createdAt: "desc",
     },
-  }) as Promise<PackingOrder[]>;
+  });
+  // Commande relancée : les alternatives du passage précédent ne comptent plus.
+  return orders.map((order) => ({
+    ...order,
+    relaunchedAt: relaunchedAt(order.history),
+    history: currentCycleHistory(order.history) as PackingHistoryEntry[],
+  }));
 }
 
 export async function getPackingProducts(orders: PackingOrder[]) {

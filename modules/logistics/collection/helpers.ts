@@ -1,3 +1,4 @@
+import { currentCycleHistory } from "@/modules/orders/recovery";
 import type { CollectionItem } from "./types";
 
 export const COLLECTION_STOCK_THRESHOLD = 4;
@@ -54,7 +55,7 @@ export function hasAlternativeProposalForItem(order: CollectionOrder, item: Coll
   const itemName = String(item.name || "").toLowerCase();
   if (!itemName) return false;
 
-  const history = Array.isArray(order.history) ? order.history as CollectionHistoryEntry[] : [];
+  const history = currentCycleHistory(order.history) as CollectionHistoryEntry[];
 
   return history.some((entry) => {
     const action = String(entry.action || "").toLowerCase();

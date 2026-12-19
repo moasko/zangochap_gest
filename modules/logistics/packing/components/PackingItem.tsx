@@ -113,7 +113,7 @@ const PackingItem = React.memo(({
           {/* INFO RIGHT */}
           <div style={{ flex: 1, minWidth: 0 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 4 }}>
-              <div className="packing-order-ref" style={{ fontFamily: 'var(--font-mono)', fontWeight: 800, fontSize: 14, color: '#1C1C1E' }}>{o.ref}</div>
+              <div className="packing-order-ref" style={{ fontFamily: 'var(--font-mono)', fontWeight: 800, fontSize: 14, color: '#1C1C1E' }}>{o.ref}{o.relaunchedAt && <span style={{ fontSize: 9, fontWeight: 800, background: '#FFF7ED', color: '#9A3412', padding: '2px 6px', borderRadius: 6, marginLeft: 6 }}>Récupérée</span>}</div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                 <StatusBadge status={o.status} size="sm" />
                 <button
@@ -220,6 +220,7 @@ const PackingItem = React.memo(({
       <td><input type="checkbox" checked={isSelected} onChange={() => onToggleSelect(o.id)} /></td>
       <td>
         <span className="cell-mono" style={{ fontWeight: 800 }}>{o.ref}</span>
+        {o.relaunchedAt && <span style={{ fontSize: 9, fontWeight: 800, background: '#FFF7ED', color: '#9A3412', padding: '2px 6px', borderRadius: 6, marginLeft: 6 }}>Récupérée</span>}
         <div className="cell-muted">{formatDay(o.createdAt)}</div>
       </td>
       <td>

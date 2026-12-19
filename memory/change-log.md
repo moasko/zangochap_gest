@@ -1,5 +1,14 @@
 # Journal de mémoire IA
 
+## 2026-12-19 — « Récupérer » relance la commande avec la même référence
+
+- Demande du propriétaire : une commande récupérée repart comme une nouvelle (collecte, emballage, livraison) en gardant sa référence et son contenu. Plan validé par lui avant le code. Aucun changement de schéma.
+- `relaunchPlan` (`modules/orders/recovery.ts`) : retournée, reprogrammée, repro-dispo, indisponible → relance ; déjà dans le circuit, en livraison, livrée → récupération seulement notée ; refus si une commande REPRO… issue d'elle est active ou livrée, si elle est rattachée à un règlement, ou si une partie a déjà été livrée.
+- `relaunchOrder` (`recovery-actions.ts`), en une transaction avec verrou sur `updatedAt` : statut Confirmée, `confirmedAt` du jour, nouvelle date de livraison, articles à emballer et vérifier, étiquette à refaire, livreur retiré, stock rendu seulement s'il était encore sorti. Puis automatisations « changement de statut » et attribution automatique, comme une confirmation normale.
+- L'entrée d'historique « Relance après récupération » ouvre un nouveau passage : `currentCycleHistory` fait ignorer à la collecte, à l'emballage et à la fiche de rappel les « collecté », « indisponible » et alternatives d'avant. La collecte charge aussi les commandes récupérées au-delà des 300 dernières et les classe à la date de relance. Badge « Récupérée » à la collecte et à l'emballage.
+- Corriger une récupération ne relance rien ; la retirer ne change pas le statut. Commande revenue une seconde fois, ou récupération saisie avant ce changement : un admin la retire, puis on la récupère à nouveau.
+- Vérifié : `node scripts/test-recovery-relaunch.mjs` (données simulées), TypeScript OK, lint sans nouvelle erreur. `scripts/test-order-exchanges.mjs` échoue au démarrage (module `@/modules/products/availability` non simulé dans le script), sans lien avec ce changement. Non vérifié : relance réelle (la base locale est celle de production), compte commercial.
+
 ## 2026-12-19 — Commandes récupérées : tout afficher par défaut
 
 - `/zangochap-manager/orders/recovered` semblait vide : elle ne montrait par défaut que les commandes déjà livrées. Par défaut elle montre maintenant toutes les récupérations saisies (livrées ou en attente), période selon la date d'intervention. Les totaux et montants ne comptent toujours que les commandes livrées.

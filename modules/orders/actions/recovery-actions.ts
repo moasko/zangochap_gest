@@ -3,6 +3,8 @@
 // T-029 : déclarer qu'une commande retournée ou reprogrammée a été récupérée
 // grâce à un commercial. Tout le call center peut la déclarer ; seuls un
 // administrateur ou un développeur peuvent ensuite la corriger ou la retirer.
+// Une commande retournée, reprogrammée, en repro-dispo ou indisponible est en plus
+// relancée avec la même référence (Confirmée, puis collecte, emballage, livraison).
 // Chaque changement est tracé dans l'historique de la commande.
 // Les erreurs attendues sont renvoyées comme données (Next.js masque en
 // production le message des erreurs jetées par une Server Action).
@@ -11,7 +13,22 @@ import prisma from "@/lib/prisma";
 import { Prisma } from "@prisma/client";
 import { getSession } from "@/modules/auth/actions";
 import { revalidatePath } from "next/cache";
-import { canManageRecovery, isRecoveryEligible, RECOVERY_NOTE_MAX, RECOVERY_ROLES } from "../recovery";
+import { triggerAutomations } from "@/modules/automations/engine";
+import { STATUS_LABELS } from "@/lib/constants";
+import {
+  canManageRecovery,
+  isRecoveryEligible,
+  RECOVERY_NOTE_MAX,
+  RECOVERY_ROLES,
+  RELAUNCH_ENTRY,
+  relaunchPlan,
+  relaunchType,
+  reprogrammedRefs,
+  type RelaunchPlan,
+} from "../recovery";
+import { parseReprogrammingDate } from "../types/reprogramming";
+import { autoAssignAtConfirmation } from "./auto-assign-on-confirm";
+import { restoreStockForOrder } from "./stock";
 
 type Session = NonNullable<Awaited<ReturnType<typeof getSession>>>;
 type Failure = { success: false; error: string };
@@ -34,6 +51,8 @@ export type RecoveryInput = {
   /** Date d'intervention, AAAA-MM-JJ. */
   interventionDate: string;
   note?: string | null;
+  /** Nouvelle date de livraison, AAAA-MM-JJ : obligatoire quand la commande est relancée. */
+  deliveryDate?: string | null;
 };
 
 const DAY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
@@ -50,7 +69,16 @@ function findOrder(orderId: string) {
       deletedAt: true,
       commercialId: true,
       createdAt: true,
+      updatedAt: true,
+      settlementId: true,
+      stockDecremented: true,
       recovery: true,
+      items: {
+        select: {
+          id: true, name: true, productId: true, variantId: true, size: true, color: true, qty: true,
+          isCustom: true, isGift: true, isDelivered: true,
+        },
+      },
     },
   });
 }
@@ -71,6 +99,18 @@ async function loadOrder(orderId: string): Promise<{ success: true; session: Ses
     return { success: false, error: "Une commande annulée ne peut pas être déclarée récupérée." };
   }
   return { success: true, session, order };
+}
+
+/** Effet de « Récupérer » : relance, simple note, ou refus. */
+async function planFor(order: LoadedOrder): Promise<RelaunchPlan> {
+  const refs = reprogrammedRefs(order.history);
+  const active = refs.length
+    ? await prisma.order.findFirst({
+      where: { ref: { in: refs }, deletedAt: null, status: { notIn: ["CANCELLED", "RETURNED"] } },
+      select: { ref: true },
+    })
+    : null;
+  return relaunchPlan(order, active?.ref);
 }
 
 function toInfo(recovery: NonNullable<LoadedOrder["recovery"]>): RecoveryInfo {
@@ -96,7 +136,7 @@ async function listCommercials(): Promise<RecoveryCommercial[]> {
 }
 
 export async function getOrderRecovery(orderId: string): Promise<
-  | { success: true; recovery: RecoveryInfo | null; commercials: RecoveryCommercial[]; orderCommercialId: string | null; canManage: boolean }
+  | { success: true; recovery: RecoveryInfo | null; commercials: RecoveryCommercial[]; orderCommercialId: string | null; canManage: boolean; plan: RelaunchPlan }
   | Failure
 > {
   const loaded = await loadOrder(orderId);
@@ -107,6 +147,7 @@ export async function getOrderRecovery(orderId: string): Promise<
     commercials: await listCommercials(),
     orderCommercialId: loaded.order.commercialId,
     canManage: canManageRecovery(loaded.session.role),
+    plan: await planFor(loaded.order),
   };
 }
 
@@ -125,16 +166,92 @@ async function appendHistory(tx: Prisma.TransactionClient, orderId: string, entr
   await tx.order.update({ where: { id: orderId }, data: { history: [...history, entry] } });
 }
 
+class OrderChangedError extends Error {}
+
+/**
+ * Remet la commande au début du circuit, avec la même référence : Confirmée, articles
+ * à emballer et à vérifier, étiquette à refaire, livreur retiré, nouvelle date.
+ * Client, articles, prix, dépôt, notes et historique ne changent pas.
+ */
+async function relaunchOrder(
+  tx: Prisma.TransactionClient,
+  order: LoadedOrder,
+  session: Session,
+  deliveryDate: Date,
+  recoveryEntry: Record<string, string>,
+) {
+  const day = `${String(deliveryDate.getDate()).padStart(2, "0")}/${String(deliveryDate.getMonth() + 1).padStart(2, "0")}/${deliveryDate.getFullYear()}`;
+  const history = Array.isArray(order.history) ? [...(order.history as Prisma.JsonArray)] : [];
+  history.push(recoveryEntry, {
+    ...recoveryEntry,
+    action: `${RELAUNCH_ENTRY} — statut avant : ${STATUS_LABELS[order.status] || order.status} ; nouvelle livraison le ${day}. Collecte et emballage à refaire.`,
+  });
+
+  // Verrou optimiste : rien n'est écrit si la commande a changé depuis sa lecture.
+  const claimed = await tx.order.updateMany({
+    where: { id: order.id, deletedAt: null, status: order.status, updatedAt: order.updatedAt, settlementId: null },
+    data: {
+      status: "CONFIRMED",
+      type: relaunchType(order.type, order.ref),
+      confirmedAt: new Date(),
+      confirmedByName: session.name,
+      deliveryDate,
+      deliverymanId: null,
+      deliverymanName: null,
+      deliveredAt: null,
+      amountReceived: null,
+      returnReason: null,
+      isCommercialContacted: false,
+      packedBy: null,
+      packedByName: null,
+      packedAt: null,
+      isLabeled: false,
+      labeledAt: null,
+      labeledByName: null,
+      stockDecremented: false,
+      history: history as Prisma.InputJsonArray,
+    },
+  });
+  if (claimed.count !== 1) throw new OrderChangedError("La commande vient d'être modifiée par quelqu'un d'autre. Rechargez la page puis réessayez.");
+
+  await tx.orderItem.updateMany({
+    where: { orderId: order.id },
+    data: { packingStatus: "PENDING", isVerified: false, verifiedAt: null },
+  });
+  // Repro-dispo : le colis était encore compté comme sorti. Il ressortira à l'emballage.
+  if (order.stockDecremented) await restoreStockForOrder(order, session, "RETURN", tx);
+}
+
+/** Même suite qu'une confirmation normale ; n'annule jamais la relance en cas d'échec. */
+async function afterRelaunch(orderId: string, fromStatus: string, session: Session) {
+  try {
+    const updated = await prisma.order.findUnique({ where: { id: orderId }, include: { items: true } });
+    if (updated) await triggerAutomations({ type: "order.status_changed", order: updated, fromStatus, toStatus: "CONFIRMED" });
+  } catch (error) {
+    console.error("[recovery] automatisations :", error instanceof Error ? error.message : error);
+  }
+  await autoAssignAtConfirmation(orderId, session);
+}
+
 function refresh() {
   try {
     revalidatePath("/zangochap-manager/orders");
     revalidatePath("/zangochap-manager/orders/recovered");
+    revalidatePath("/zangochap-manager/logistics");
+    revalidatePath("/zangochap-manager/logistics/packing");
+    revalidatePath("/zangochap-manager/logistics/collection");
+    revalidatePath("/zangochap-manager/logistics/labels");
+    revalidatePath("/zangochap-manager/logistics/verification");
+    revalidatePath("/zangochap-manager/admin/delivery");
+    revalidatePath("/zangochap-manager/admin/delivery/settlement");
+    revalidatePath("/zangochap-manager/dashboard");
+    revalidatePath("/zangochap-rider");
   } catch {
     // Hors contexte de requête (scripts).
   }
 }
 
-export async function saveOrderRecovery(orderId: string, input: RecoveryInput): Promise<{ success: true; changed: boolean } | Failure> {
+export async function saveOrderRecovery(orderId: string, input: RecoveryInput): Promise<{ success: true; changed: boolean; relaunched: boolean } | Failure> {
   const loaded = await loadOrder(orderId);
   if (!loaded.success) return loaded;
   const { session, order } = loaded;
@@ -169,7 +286,29 @@ export async function saveOrderRecovery(orderId: string, input: RecoveryInput): 
     && previous.interventionAt.getTime() === interventionAt.getTime()
     && (previous.note || null) === note
   ) {
-    return { success: true, changed: false };
+    return { success: true, changed: false, relaunched: false };
+  }
+
+  // Corriger une récupération déjà saisie ne relance jamais la commande.
+  let deliveryDate: Date | null = null;
+  if (!previous) {
+    const plan = await planFor(order);
+    if (plan.mode === "blocked") return { success: false, error: plan.reason };
+    if ((plan.mode === "relaunch") !== Boolean(input.deliveryDate)) {
+      return {
+        success: false,
+        error: plan.mode === "relaunch"
+          ? "Choisissez la nouvelle date de livraison."
+          : "La commande a changé de statut entre-temps. Fermez cette fenêtre puis réessayez.",
+      };
+    }
+    if (plan.mode === "relaunch") {
+      try {
+        deliveryDate = parseReprogrammingDate(String(input.deliveryDate));
+      } catch (error) {
+        return { success: false, error: error instanceof Error ? error.message : "Date de livraison invalide." };
+      }
+    }
   }
 
   const commercialName = commercial.name.trim();
@@ -198,16 +337,19 @@ export async function saveOrderRecovery(orderId: string, input: RecoveryInput): 
           },
         });
       }
-      await appendHistory(tx, order.id, {
+      const entry = {
         at: new Date().toISOString(),
         action: previous
           ? `Récupération modifiée — ${describe(previous)} → ${describe(next)}`
           : `Récupérée par un commercial — ${describe(next)}`,
         by: session.email,
         byName: authorName,
-      });
-    });
+      };
+      if (deliveryDate) await relaunchOrder(tx, order, session, deliveryDate, entry);
+      else await appendHistory(tx, order.id, entry);
+    }, { timeout: 15_000 });
   } catch (error) {
+    if (error instanceof OrderChangedError) return { success: false, error: error.message };
     if (error instanceof Prisma.PrismaClientKnownRequestError) {
       if (error.code === "P2002") return { success: false, error: "Cette récupération vient d'être saisie par quelqu'un d'autre. Rechargez la page." };
       if (error.code === "P2025") return { success: false, error: "Cette récupération vient d'être retirée. Rechargez la page." };
@@ -215,8 +357,9 @@ export async function saveOrderRecovery(orderId: string, input: RecoveryInput): 
     throw error;
   }
 
+  if (deliveryDate) await afterRelaunch(order.id, order.status, session);
   refresh();
-  return { success: true, changed: true };
+  return { success: true, changed: true, relaunched: Boolean(deliveryDate) };
 }
 
 export async function clearOrderRecovery(orderId: string): Promise<{ success: true } | Failure> {

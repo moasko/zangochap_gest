@@ -11,6 +11,8 @@ export type PackingOrderItem = OrderItem;
 export type PackingOrder = Omit<Order, "history"> & {
   history: PackingHistoryEntry[] | null;
   items: PackingOrderItem[];
+  /** Date de la relance après récupération (null : jamais relancée). */
+  relaunchedAt: string | null;
 };
 
 export type PackingStockLevel = StockLevel & {
