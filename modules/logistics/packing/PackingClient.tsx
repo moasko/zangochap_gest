@@ -171,7 +171,7 @@ function usePackingFilters(orders: PackingOrder[], products: ProductWithVariants
         const bAlt = b.history?.some(h => h.action.includes('Alternative proposée'));
         if (aAlt && !bAlt) return -1;
         if (!aAlt && bAlt) return 1;
-        return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+        return new Date(b.relaunchedAt || b.createdAt).getTime() - new Date(a.relaunchedAt || a.createdAt).getTime();
       });
   }, [orders, filter, search, timeRange, warehouseFilter, variantWarehouseMap]);
 

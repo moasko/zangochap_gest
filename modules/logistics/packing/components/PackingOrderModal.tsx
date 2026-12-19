@@ -79,7 +79,7 @@ export default function PackingOrderModal({
       >
         <div className="packing-modal-progress" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 }}>
           <div>
-            <div style={{ fontFamily: 'var(--font-mono)', fontWeight: 800, color: 'var(--orange)', fontSize: 18 }}>{order.ref}</div>
+            <div style={{ fontFamily: 'var(--font-mono)', fontWeight: 800, color: 'var(--orange)', fontSize: 18 }}>{order.ref}{order.relaunchedAt && <span style={{ fontSize: 9, fontWeight: 800, background: '#FFF7ED', color: '#9A3412', padding: '2px 6px', borderRadius: 6, marginLeft: 6 }}>Récupérée</span>}</div>
             <div style={{ fontWeight: 700, fontSize: 14, marginTop: 2 }}>{order.customerName}</div>
           </div>
             <div style={{ textAlign: 'right' }}>
@@ -282,7 +282,7 @@ export default function PackingOrderModal({
     >
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 }}>
         <div>
-          <div style={{ fontFamily: 'var(--font-mono)', fontWeight: 800, color: 'var(--orange)', fontSize: 20 }}>{order.ref}</div>
+          <div style={{ fontFamily: 'var(--font-mono)', fontWeight: 800, color: 'var(--orange)', fontSize: 20 }}>{order.ref}{order.relaunchedAt && <span style={{ fontSize: 9, fontWeight: 800, background: '#FFF7ED', color: '#9A3412', padding: '2px 6px', borderRadius: 6, marginLeft: 6 }}>Récupérée</span>}</div>
           <div style={{ fontWeight: 700, marginTop: 4 }}>{order.customerName} · {order.commune}</div>
           <div style={{ display: 'flex', gap: 8, marginTop: 6 }}>
             {order.commercialName && <span style={{ fontSize: 10, fontWeight: 700, background: '#E8F4FD', color: '#0A84FF', padding: '2px 8px', borderRadius: 6 }}>🛒 {order.commercialName}</span>}

@@ -30,7 +30,7 @@ export default function RecoveryRowActions({
   const label = order.ref || order.customerName;
 
   const remove = () => {
-    if (!window.confirm(`Retirer ${label} des commandes récupérées ?\n\nLa commande elle-même n'est pas supprimée. Le retrait sera noté dans son historique.`)) return;
+    if (!window.confirm(`Retirer ${label} des commandes récupérées ?\n\nLa commande n'est pas supprimée et garde son statut actuel. Le retrait sera noté dans son historique.`)) return;
     startTransition(async () => {
       try {
         const result = await clearOrderRecovery(order.id);

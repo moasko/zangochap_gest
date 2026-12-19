@@ -2,6 +2,7 @@ import prisma from "@/lib/prisma";
 import { annotateBlockingStock } from "@/modules/products/availability";
 import { OrderStatus, Prisma } from "@prisma/client";
 import { getSession } from "@/modules/auth/actions";
+import { currentCycleHistory } from "@/modules/orders/recovery";
 
 type OrdersQueryParams = {
   page?: string | number | null;
@@ -302,7 +303,8 @@ export async function getNonPackedOrdersData(
   const withAlternatives: unknown[] = [];
 
   allOrders.forEach((order) => {
-    const history = Array.isArray(order.history) ? (order.history as OrderHistoryEntry[]) : [];
+    // Commande relancée après récupération : les incidents d'avant ne sont plus à rappeler.
+    const history = currentCycleHistory(order.history) as OrderHistoryEntry[];
     const lastIssueEvent = [...history].reverse().find((entry) => isReminderIssueAction(entry.action));
 
     // Une alternative est detectee si elle apparait n'importe ou dans l'historique :

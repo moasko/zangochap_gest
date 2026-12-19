@@ -4,7 +4,7 @@
 > Format : `fichier` (lignes) [server|client] — symboles exportés `nom:ligne`. Les lignes sont indicatives : confirmer avec Grep avant édition.
 > Gros fichiers (≥ 1500 lignes) : plan interne (**composant**, handler, «SECTION JSX») ; lire uniquement la plage utile (Read offset/limit).
 > CSS, SQL, JSON, Markdown, `public/`, `scratch/` exclus. Contexte métier : `docs/PROJECT_MAP.md`.
-458 fichiers de code, 88973 lignes.
+459 fichiers de code, 89465 lignes.
 
 
 ## ./
@@ -790,10 +790,10 @@
 
 ## modules/logistics/collection/
 
-- `CollectionClient.tsx` (632) [client] — CollectionClient:42
+- `CollectionClient.tsx` (634) [client] — CollectionClient:42
 - `actions.ts` (196) [server] — getCollectionRecords:18, markCollection:29, getItemsToCollect:126
-- `data.ts` (52) — getCollectionPageData:5
-- `helpers.ts` (113) — COLLECTION_STOCK_THRESHOLD:3, getCollectionStockLevel:39, shouldSendToCollection:47, hasAlternativeProposalForItem:53, shouldShowInCollectionQueue:67, buildCollectionItems:71, getCollectionLabel:103
+- `data.ts` (67) — getCollectionPageData:9
+- `helpers.ts` (114) — COLLECTION_STOCK_THRESHOLD:4, getCollectionStockLevel:40, shouldSendToCollection:48, hasAlternativeProposalForItem:54, shouldShowInCollectionQueue:68, buildCollectionItems:72, getCollectionLabel:104
 - `index.ts` (3) — réexporte ./CollectionClient, ./types
 - `types.ts` (28) — CollectionStatusSchema:3, MarkCollectionSchema:5, CollectionStatus:13, MarkCollectionInput:14, CollectionPageData:16, CollectionItem:23
 
@@ -809,14 +809,14 @@
 ## modules/logistics/packing/
 
 - `PackingClient.tsx` (855) [client] — PackingClient:189
-- `data.ts` (75) — assertPackingAccess:18, getPackingOrders:24, getPackingProducts:39, getPackingPageData:61
+- `data.ts` (82) — assertPackingAccess:19, getPackingOrders:25, getPackingProducts:46, getPackingPageData:68
 - `index.ts` (4) — réexporte ./PackingClient, ./queries, ./types
 - `queries.ts` (2) — réexporte ./data
-- `types.ts` (32) — PackingHistoryEntry:3, PackingOrderItem:9, PackingOrder:11, PackingStockLevel:16, PackingProductVariant:20, ProductWithVariants:24, PackingUser:29
+- `types.ts` (34) — PackingHistoryEntry:3, PackingOrderItem:9, PackingOrder:11, PackingStockLevel:18, PackingProductVariant:22, ProductWithVariants:26, PackingUser:31
 
 ## modules/logistics/packing/components/
 
-- `PackingItem.tsx` (333) [client]
+- `PackingItem.tsx` (334) [client]
 - `PackingOrderModal.tsx` (406) [client] — PackingOrderModal:28
 - `VariantsEditorModal.tsx` (452) [client] — VariantsEditorModal:40
 
@@ -864,7 +864,7 @@
 ## modules/orders/
 
 - `recovery-stats.server.ts` (164) — RecoveryDateBasis:8, RecoveryState:9, RecoveryFilters:11, RecoveryRow:27, RecoveryTotal:45, loadRecoveries:61
-- `recovery.ts` (81) — RECOVERY_SOURCE_STATUSES:6, RECOVERED_STATUSES:9, RECOVERY_ROLES:12, RECOVERY_MANAGE_ROLES:15, canManageRecovery:17, RECOVERY_NOTE_MAX:21, lastReturnDate:40, RecoveryEligibilityOrder:50, isRecoveryEligible:62, canRecordRecovery:69, isRecovered:73, recoveredAmount:78
+- `recovery.ts` (171) — RECOVERY_SOURCE_STATUSES:6, RELAUNCH_STATUSES:12, RECOVERED_STATUSES:15, RECOVERY_ROLES:18, RECOVERY_MANAGE_ROLES:21, canManageRecovery:23, RECOVERY_NOTE_MAX:27, lastReturnDate:46, RecoveryEligibilityOrder:56, isRecoveryEligible:68, canRecordRecovery:75, isRecovered:79, RelaunchOrder:83, RelaunchPlan:95, relaunchPlan:97, reprogrammedRefs:121, RELAUNCH_ENTRY:130, currentCycleHistory:144, currentCycleHistory:145, currentCycleHistory:146, relaunchedAt:152, relaunchType:159, recoveredAmount:168
 - `satisfaction-stats.server.ts` (133) — SatisfactionStatsFilters:13, SATISFACTION_REVIEWS_LIMIT:22, satisfactionRange:33, loadSatisfactionReviews:44, loadSatisfactionFilterOptions:126
 - `satisfaction-stats.ts` (133) — SATISFACTION_MIN_REVIEWS_DEFAULT:5, SATISFACTION_RANKING_SIZE:8, SatisfactionDateBasis:10, SatisfactionReview:12, ProductSatisfactionStat:33, AuthorSatisfactionStat:45, satisfactionRate:55, productKeyOf:60, aggregateByProduct:64, rankProducts:87, aggregateByAuthor:99, buildSatisfactionCsv:121
 - `satisfaction.ts` (16) — SATISFACTION_STATUSES:5, SATISFACTION_ROLES:8, SATISFACTION_COMMENT_MAX:10, canRecordSatisfaction:12
@@ -880,8 +880,8 @@
 - `index.ts` (212) [server] — getExchangeRequests:8, getExchangeRequestsForUi:9, reviewOrderExchange:16, reviewOrderExchangeForUi:18, getReprogrammingRequests:37, reviewOrderReprogramming:41, generateUniqueRef:47, getOrCreateDefaultWarehouse:51, getOrder:55, createOrder:59, createPublicOrder:63, deleteOrder:67, updateOrderDetails:71, addOrderHistoryEntry:75, duplicateOrder:79, duplicateOrderForUi:84, reprogramOrder:95, takeToProcessOrder:99, reassignOrderLead:103, updateRoundRobinActiveCommercials:107, updateOrderStatus:111, reopenDeliveryOrder:115, markPartialDelivery:119, assignOrderToDeliveryman:129, bulkAssignOrders:133, autoAssignDeliveryOrders:137, getDeliveryDispatchPlan:141, applyDeliveryDispatchPlan:145, getDeliveryDispatchAudit:152, applyDeliveryDispatchCorrections:156, getPendingSettlements:160, getSettlementHistory:164, createSettlement:168, getSettlementStats:177, getRiderSettlementStats:181, getDeliverySettlementDashboard:185, toggleCommercialContacted:189, getSidebarCounts:193, getDashboardStats:197, getPerformanceStats:201, getUserPerformanceDetails:205, getStockHistory:209
 - `order-actions.ts` (675) [server] — getOrder:60, createOrder:73, createPublicOrder:92, deleteOrder:107, updateOrderDetails:167, addOrderHistoryEntry:425, takeToProcessOrder:437, duplicateOrder:520, reprogramOrder:552, reassignOrderLead:594, updateRoundRobinActiveCommercials:632
 - `order-creation-service.ts` (668) — OrderCreationInput:23, createOrderWithContext:71
-- `queries.ts` (444) — NonPackedOrdersPeriod:27, ORDERS_PAGE_SIZE:29, buildOrdersWhere:40, getOrdersListData:89, getOrdersStaffData:149, getToProcessOrders:167, getNonPackedOrdersData:273, getNewOrderPageData:350, getRoundRobinState:380, getNextRoundRobinCommercial:400
-- `recovery-actions.ts` (244) [server] — RecoveryInfo:19, RecoveryCommercial:30, RecoveryInput:32, getOrderRecovery:98, saveOrderRecovery:137, clearOrderRecovery:222
+- `queries.ts` (446) — NonPackedOrdersPeriod:28, ORDERS_PAGE_SIZE:30, buildOrdersWhere:41, getOrdersListData:90, getOrdersStaffData:150, getToProcessOrders:168, getNonPackedOrdersData:274, getNewOrderPageData:352, getRoundRobinState:382, getNextRoundRobinCommercial:402
+- `recovery-actions.ts` (387) [server] — RecoveryInfo:36, RecoveryCommercial:47, RecoveryInput:49, getOrderRecovery:138, saveOrderRecovery:254, clearOrderRecovery:365
 - `reprogramming-actions.ts` (76) [server] — getReprogrammingRequests:25, requestOrderReprogramming:37, reviewOrderReprogramming:42
 - `satisfaction-actions.ts` (180) [server] — SatisfactionLine:17, SatisfactionInput:37, getOrderSatisfaction:72, saveOrderSatisfaction:104
 - `settlement-actions.ts` (643) [server] — getPendingSettlements:219, getSettlementHistory:239, createSettlement:272, getSettlementStats:320, getDeliverySettlementDashboard:374, getRiderSettlementStats:503, toggleCommercialContacted:617
@@ -907,7 +907,7 @@
 
 - `NonPackedItem.tsx` (156) [client] — NonPackedItem:41
 - `NonPackedModal.tsx` (333) [client] — NonPackedModal:182
-- `RecoveryModal.tsx` (175) [client] — RecoveryModal:26
+- `RecoveryModal.tsx` (218) [client] — RecoveryModal:37
 - `RecoveryRowActions.tsx` (63) [client] — RecoveryRowActions:21
 - `ReminderMotif.tsx` (107) [client] — ReminderMotif:79
 - `SatisfactionModal.tsx` (217) [client] — SatisfactionModal:21
@@ -1012,6 +1012,7 @@
 - `test-mobile-api.mjs` (123)
 - `test-order-exchanges.mjs` (445)
 - `test-order-reprogramming.mjs` (3)
+- `test-recovery-relaunch.mjs` (186)
 - `test-rider-alerts.mjs` (63)
 - `test-rider-app.mjs` (169)
 - `test-rider-history.mjs` (54)

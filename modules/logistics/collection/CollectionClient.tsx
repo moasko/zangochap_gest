@@ -160,7 +160,7 @@ export default function CollectionClient({ toCollect, user, categories = [], war
         if (!matches) return false;
       }
       if (dateFrom || dateTo) {
-        const orderDate = new Date(tc.order.createdAt);
+        const orderDate = new Date(tc.order.relaunchedAt || tc.order.createdAt);
         if (dateFrom && orderDate < new Date(dateFrom + 'T00:00:00')) return false;
         if (dateTo && orderDate > new Date(dateTo + 'T23:59:59.999')) return false;
       }
@@ -369,6 +369,7 @@ export default function CollectionClient({ toCollect, user, categories = [], war
                           </div>
 
                           <div style={{ display: 'flex', gap: 6, marginBottom: 8, flexWrap: 'wrap' }}>
+                            {tc.order.relaunchedAt && <span style={{ fontSize: 9, fontWeight: 800, background: '#FFF7ED', color: '#9A3412', padding: '2px 6px', borderRadius: 6 }}>Récupérée</span>}
                             {tc.order.commercialName && <span style={{ fontSize: 9, fontWeight: 700, background: '#E8F4FD', color: '#0A84FF', padding: '2px 6px', borderRadius: 6 }}>Comm: {tc.order.commercialName}</span>}
                             {lastLog?.byName && <span style={{ fontSize: 9, fontWeight: 700, background: '#F2FBF4', color: '#34C759', padding: '2px 6px', borderRadius: 6 }}>Coll: {lastLog.byName}</span>}
                             {tc.order.packedByName && <span style={{ fontSize: 9, fontWeight: 700, background: '#FFF1F2', color: '#FF3B30', padding: '2px 6px', borderRadius: 6 }}>Emb: {tc.order.packedByName}</span>}
@@ -594,6 +595,7 @@ function CollectionRow({ order, item, product, isPending, onMark, onPreview, onE
         <div className="cell-mono" style={{ fontWeight: 800 }}>{order.ref}</div>
         <div className="cell-muted" style={{ fontSize: 11 }}>{order.customerName}</div>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 2, marginTop: 4 }}>
+          {order.relaunchedAt && <span style={{ fontSize: 9, fontWeight: 800, color: '#9A3412' }}>Récupérée</span>}
           {order.commercialName && <span style={{ fontSize: 9, fontWeight: 700, color: '#0A84FF' }}>Comm: {order.commercialName}</span>}
           {collector?.byName && <span style={{ fontSize: 9, fontWeight: 700, color: '#34C759' }}>Coll: {collector.byName}</span>}
           {order.packedByName && <span style={{ fontSize: 9, fontWeight: 700, color: '#FF3B30' }}>Emb: {order.packedByName}</span>}
