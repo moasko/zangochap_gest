@@ -95,8 +95,9 @@ export default async function RecoveredOrdersPage({
   }
 
   const params = await searchParams;
-  const basis = params.basis === "intervention" ? "intervention" : "delivery";
-  const state = params.state === "pending" || params.state === "all" ? params.state : "recovered";
+  // Par défaut : toutes les récupérations saisies, même pas encore livrées, par date d'intervention.
+  const basis = params.basis === "delivery" ? "delivery" : "intervention";
+  const state = params.state === "pending" || params.state === "recovered" ? params.state : "all";
 
   let loaded: Awaited<ReturnType<typeof loadRecoveries>>;
   try {
@@ -163,16 +164,16 @@ export default async function RecoveredOrdersPage({
             <div>
               <label style={labelStyle} htmlFor="rec-state">Commandes</label>
               <select id="rec-state" name="state" defaultValue={state} style={fieldStyle}>
-                <option value="recovered">Récupérées (livrées)</option>
-                <option value="pending">En attente de livraison</option>
                 <option value="all">Toutes</option>
+                <option value="pending">En attente de livraison</option>
+                <option value="recovered">Récupérées (livrées)</option>
               </select>
             </div>
             <div>
               <label style={labelStyle} htmlFor="rec-basis">Période selon</label>
               <select id="rec-basis" name="basis" defaultValue={basis} style={fieldStyle}>
-                <option value="delivery">Date de livraison finale</option>
                 <option value="intervention">Date de l&apos;intervention</option>
+                <option value="delivery">Date de livraison finale</option>
               </select>
             </div>
             <div>
@@ -237,7 +238,7 @@ export default async function RecoveredOrdersPage({
               </thead>
               <tbody>
                 {totals.length === 0 ? (
-                  <tr><td colSpan={3} style={{ textAlign: "center", padding: 24, color: "var(--brown-soft)" }}>Aucune commande récupérée pour ces filtres.</td></tr>
+                  <tr><td colSpan={3} style={{ textAlign: "center", padding: 24, color: "var(--brown-soft)" }}>Aucune commande récupérée et livrée pour ces filtres.</td></tr>
                 ) : totals.map((total) => (
                   <tr key={total.commercialName}>
                     <td className="cell-strong">{total.commercialName}</td>
