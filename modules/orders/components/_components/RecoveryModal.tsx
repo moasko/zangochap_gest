@@ -41,6 +41,9 @@ export default function RecoveryModal({
   const [commercialId, setCommercialId] = useState("");
   const [interventionDate, setInterventionDate] = useState(todayInput());
   const [note, setNote] = useState("");
+  const [canManage, setCanManage] = useState(false);
+  // Déjà saisie : seuls un administrateur ou un développeur peuvent la changer.
+  const readOnly = Boolean(recovery) && !canManage;
 
   useEffect(() => {
     let cancelled = false;
@@ -53,6 +56,7 @@ export default function RecoveryModal({
         }
         setCommercials(result.commercials);
         setRecovery(result.recovery);
+        setCanManage(result.canManage);
         if (result.recovery) {
           setCommercialId(result.recovery.commercialId || "");
           setInterventionDate(result.recovery.interventionAt.slice(0, 10));
@@ -112,15 +116,17 @@ export default function RecoveryModal({
       }
       footer={
         <>
-          {recovery && (
+          {recovery && canManage && (
             <button type="button" className="btn-secondary" onClick={clear} disabled={isPending} style={{ marginRight: "auto", color: "var(--red, #DC2626)" }}>
               <Trash2 size={14} /> Retirer
             </button>
           )}
           <button type="button" className="btn-secondary" onClick={onClose} disabled={isPending}>Fermer</button>
-          <button type="button" className="btn-orange" onClick={save} disabled={isPending || !loaded}>
-            <Check size={14} /> {isPending ? "Enregistrement..." : "Enregistrer"}
-          </button>
+          {!readOnly && (
+            <button type="button" className="btn-orange" onClick={save} disabled={isPending || !loaded}>
+              <Check size={14} /> {isPending ? "Enregistrement..." : "Enregistrer"}
+            </button>
+          )}
         </>
       }
     >
@@ -137,20 +143,21 @@ export default function RecoveryModal({
 
         {loaded && (
           <>
+            {readOnly && <div style={{ fontSize: 13, fontWeight: 700 }}>Récupération déjà saisie : seul un administrateur peut la modifier ou la retirer.</div>}
             <label style={{ display: "grid", gap: 6, fontSize: 13, fontWeight: 700 }}>
               Commercial intervenant
-              <select className="field-input" value={commercialId} onChange={(event) => setCommercialId(event.target.value)} disabled={isPending}>
+              <select className="field-input" value={commercialId} onChange={(event) => setCommercialId(event.target.value)} disabled={isPending || readOnly}>
                 <option value="">Choisir…</option>
                 {commercials.map((commercial) => <option key={commercial.id} value={commercial.id}>{commercial.name}</option>)}
               </select>
             </label>
             <label style={{ display: "grid", gap: 6, fontSize: 13, fontWeight: 700 }}>
               Date de l&apos;intervention
-              <input type="date" className="field-input" value={interventionDate} max={todayInput()} onChange={(event) => setInterventionDate(event.target.value)} disabled={isPending} />
+              <input type="date" className="field-input" value={interventionDate} max={todayInput()} onChange={(event) => setInterventionDate(event.target.value)} disabled={isPending || readOnly} />
             </label>
             <label style={{ display: "grid", gap: 6, fontSize: 13, fontWeight: 700 }}>
               Commentaire (facultatif)
-              <textarea className="field-input" rows={3} maxLength={RECOVERY_NOTE_MAX} value={note} onChange={(event) => setNote(event.target.value)} disabled={isPending} placeholder="Ex. : client rappelé, nouvelle date de livraison convenue" />
+              <textarea className="field-input" rows={3} maxLength={RECOVERY_NOTE_MAX} value={note} onChange={(event) => setNote(event.target.value)} disabled={isPending || readOnly} placeholder="Ex. : client rappelé, nouvelle date de livraison convenue" />
             </label>
             {recovery && (
               <div style={{ fontSize: 11, color: "var(--brown-soft, #6b4838)" }}>

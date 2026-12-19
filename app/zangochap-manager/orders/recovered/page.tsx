@@ -4,7 +4,8 @@ import { StatCard, StatusBadge, TableCard } from "@/components/UI";
 import { formatPrice, STATUS_LABELS } from "@/lib/constants";
 import prisma from "@/lib/prisma";
 import { getSession } from "@/modules/auth/actions";
-import { RECOVERY_ROLES } from "@/modules/orders/recovery";
+import { canManageRecovery, RECOVERY_ROLES } from "@/modules/orders/recovery";
+import RecoveryRowActions from "@/modules/orders/components/_components/RecoveryRowActions";
 import { loadRecoveries } from "@/modules/orders/recovery-stats.server";
 
 export const metadata = {
@@ -32,6 +33,15 @@ const labelStyle: React.CSSProperties = {
   color: "var(--brown-soft)",
   marginBottom: 6,
   textTransform: "uppercase",
+};
+
+/** Colonne « Actions » toujours visible : le tableau est plus large que l'écran. */
+const stickyActionsStyle: React.CSSProperties = {
+  position: "sticky",
+  right: 0,
+  zIndex: 1,
+  background: "white",
+  borderLeft: "1px solid var(--line)",
 };
 
 function formatDay(value: string | null) {
@@ -94,6 +104,7 @@ export default async function RecoveredOrdersPage({
     return <div className="content"><div className="empty"><h4>Accès refusé</h4></div></div>;
   }
 
+  const canManage = canManageRecovery(role);
   const params = await searchParams;
   // Par défaut : toutes les récupérations saisies, même pas encore livrées, par date d'intervention.
   const basis = params.basis === "delivery" ? "delivery" : "intervention";
@@ -265,11 +276,12 @@ export default async function RecoveredOrdersPage({
                 <th>Récupérée par</th>
                 <th style={{ textAlign: "right" }}>Montant</th>
                 <th>Commentaire</th>
+                {canManage && <th style={{ ...stickyActionsStyle, background: "var(--cream)" }}>Actions</th>}
               </tr>
             </thead>
             <tbody>
               {rows.length === 0 ? (
-                <tr><td colSpan={10} style={{ textAlign: "center", padding: 40, color: "var(--brown-soft)" }}>Aucune commande pour ces filtres.</td></tr>
+                <tr><td colSpan={canManage ? 11 : 10} style={{ textAlign: "center", padding: 40, color: "var(--brown-soft)" }}>Aucune commande pour ces filtres.</td></tr>
               ) : rows.map((row) => (
                 <tr key={row.orderId}>
                   <td className="cell-strong">{row.ref || "—"}</td>
@@ -285,6 +297,7 @@ export default async function RecoveredOrdersPage({
                   </td>
                   <td style={{ textAlign: "right" }}>{row.recovered ? <span className="cell-price">{formatPrice(row.amount)}</span> : "—"}</td>
                   <td style={{ maxWidth: 260, whiteSpace: "normal" }}>{row.note || "—"}</td>
+                  {canManage && <td style={stickyActionsStyle}><RecoveryRowActions order={{ id: row.orderId, ref: row.ref, customerName: row.customerName, commercialName: row.orderCommercialName }} /></td>}
                 </tr>
               ))}
             </tbody>

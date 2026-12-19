@@ -4,7 +4,7 @@
 > Format : `fichier` (lignes) [server|client] — symboles exportés `nom:ligne`. Les lignes sont indicatives : confirmer avec Grep avant édition.
 > Gros fichiers (≥ 1500 lignes) : plan interne (**composant**, handler, «SECTION JSX») ; lire uniquement la plage utile (Read offset/limit).
 > CSS, SQL, JSON, Markdown, `public/`, `scratch/` exclus. Contexte métier : `docs/PROJECT_MAP.md`.
-457 fichiers de code, 88739 lignes.
+458 fichiers de code, 88973 lignes.
 
 
 ## ./
@@ -344,8 +344,8 @@
 
 ## app/zangochap-manager/admin/delivery/
 
-- `AdminDeliveryClient.tsx` (1594) [client] — AdminDeliveryClient:170
-  - plan interne : **canAssignDeliveryOrder**:84, **getOrderRisks**:88, **matchesDateInput**:104, **getOrderTimestamp**:108, **dateInputValue**:112, **getNextDeliveryDate**:120, **matchesStatusFilter**:137, **shiftDateInput**:145, **RiderOptions**:152, label:155, handleAssign:198, handleBulkAssign:222, handleAutoAssign:255, handleAudit:266, handleReproDispo:274, handleReopenDelivery:299, toggleSelect:321, toggleAll:331, handleExportWord:578, handlePrintSheet:707, cleanup:723, «BULK ACTION BAR»:899, «TABLE VIEW»:921, «DISPATCH VIEW»:1026, «DELIVERY SHEET VIEW»:1212, **ColumnSelect**:1514, **OrderMiniCard**:1534
+- `AdminDeliveryClient.tsx` (1592) [client] — AdminDeliveryClient:168
+  - plan interne : **canAssignDeliveryOrder**:84, **getOrderRisks**:88, **matchesDateInput**:104, **getOrderTimestamp**:108, **dateInputValue**:112, **getNextDeliveryDate**:120, **matchesStatusFilter**:135, **shiftDateInput**:143, **RiderOptions**:150, label:153, handleAssign:196, handleBulkAssign:220, handleAutoAssign:253, handleAudit:264, handleReproDispo:272, handleReopenDelivery:297, toggleSelect:319, toggleAll:329, handleExportWord:576, handlePrintSheet:705, cleanup:721, «BULK ACTION BAR»:897, «TABLE VIEW»:919, «DISPATCH VIEW»:1024, «DELIVERY SHEET VIEW»:1210, **ColumnSelect**:1512, **OrderMiniCard**:1532
 - `page.tsx` (70) — dynamic:8, AdminDeliveryPage:12
 
 ## app/zangochap-manager/admin/delivery-sheet/
@@ -406,7 +406,7 @@
 
 ## app/zangochap-manager/admin/satisfaction/
 
-- `SatisfactionStatsClient.tsx` (391) [client] — SatisfactionStatsClient:115
+- `SatisfactionStatsClient.tsx` (398) [client] — SatisfactionStatsClient:115
 - `page.tsx` (75) — metadata:11, dynamic:15, SatisfactionStatsPage:20
 
 ## app/zangochap-manager/admin/settings/
@@ -588,7 +588,7 @@
 
 ## app/zangochap-manager/orders/recovered/
 
-- `page.tsx` (211) — metadata:10, dynamic:14, RecoveredOrdersPage:45
+- `page.tsx` (310) — metadata:11, dynamic:15, RecoveredOrdersPage:96
 
 ## app/zangochap-manager/orders/reprogramming/
 
@@ -622,7 +622,7 @@
 
 ## app/zangochap-rider/
 
-- `DeliveryClient.tsx` (589) [client] — DeliveryClient:81
+- `DeliveryClient.tsx` (591) [client] — DeliveryClient:81
 - `history-actions.ts` (66) [server] — getRiderHistory:10
 - `layout.tsx` (65) — metadata:9, viewport:15, RiderLayout:22
 - `page.tsx` (23) — dynamic:7, DeliveryPage:9
@@ -863,10 +863,10 @@
 
 ## modules/orders/
 
-- `recovery-stats.server.ts` (143) — RecoveryDateBasis:8, RecoveryState:9, RecoveryFilters:11, RecoveryRow:21, RecoveryTotal:39, loadRecoveries:55
-- `recovery.ts` (78) — RECOVERY_SOURCE_STATUSES:6, RECOVERED_STATUSES:9, RECOVERY_ROLES:12, RECOVERY_NOTE_MAX:14, lastReturnDate:33, RecoveryEligibilityOrder:43, isRecoveryEligible:57, canRecordRecovery:66, isRecovered:70, recoveredAmount:75
-- `satisfaction-stats.server.ts` (129) — SatisfactionStatsFilters:13, SATISFACTION_REVIEWS_LIMIT:22, satisfactionRange:33, loadSatisfactionReviews:44, loadSatisfactionFilterOptions:122
-- `satisfaction-stats.ts` (130) — SATISFACTION_MIN_REVIEWS_DEFAULT:5, SATISFACTION_RANKING_SIZE:8, SatisfactionDateBasis:10, SatisfactionReview:12, ProductSatisfactionStat:30, AuthorSatisfactionStat:42, satisfactionRate:52, productKeyOf:57, aggregateByProduct:61, rankProducts:84, aggregateByAuthor:96, buildSatisfactionCsv:118
+- `recovery-stats.server.ts` (164) — RecoveryDateBasis:8, RecoveryState:9, RecoveryFilters:11, RecoveryRow:27, RecoveryTotal:45, loadRecoveries:61
+- `recovery.ts` (81) — RECOVERY_SOURCE_STATUSES:6, RECOVERED_STATUSES:9, RECOVERY_ROLES:12, RECOVERY_MANAGE_ROLES:15, canManageRecovery:17, RECOVERY_NOTE_MAX:21, lastReturnDate:40, RecoveryEligibilityOrder:50, isRecoveryEligible:62, canRecordRecovery:69, isRecovered:73, recoveredAmount:78
+- `satisfaction-stats.server.ts` (133) — SatisfactionStatsFilters:13, SATISFACTION_REVIEWS_LIMIT:22, satisfactionRange:33, loadSatisfactionReviews:44, loadSatisfactionFilterOptions:126
+- `satisfaction-stats.ts` (133) — SATISFACTION_MIN_REVIEWS_DEFAULT:5, SATISFACTION_RANKING_SIZE:8, SatisfactionDateBasis:10, SatisfactionReview:12, ProductSatisfactionStat:33, AuthorSatisfactionStat:45, satisfactionRate:55, productKeyOf:60, aggregateByProduct:64, rankProducts:87, aggregateByAuthor:99, buildSatisfactionCsv:121
 - `satisfaction.ts` (16) — SATISFACTION_STATUSES:5, SATISFACTION_ROLES:8, SATISFACTION_COMMENT_MAX:10, canRecordSatisfaction:12
 
 ## modules/orders/actions/
@@ -881,9 +881,9 @@
 - `order-actions.ts` (675) [server] — getOrder:60, createOrder:73, createPublicOrder:92, deleteOrder:107, updateOrderDetails:167, addOrderHistoryEntry:425, takeToProcessOrder:437, duplicateOrder:520, reprogramOrder:552, reassignOrderLead:594, updateRoundRobinActiveCommercials:632
 - `order-creation-service.ts` (668) — OrderCreationInput:23, createOrderWithContext:71
 - `queries.ts` (444) — NonPackedOrdersPeriod:27, ORDERS_PAGE_SIZE:29, buildOrdersWhere:40, getOrdersListData:89, getOrdersStaffData:149, getToProcessOrders:167, getNonPackedOrdersData:273, getNewOrderPageData:350, getRoundRobinState:380, getNextRoundRobinCommercial:400
-- `recovery-actions.ts` (231) [server] — RecoveryInfo:19, RecoveryCommercial:30, RecoveryInput:32, getOrderRecovery:97, saveOrderRecovery:135, clearOrderRecovery:210
+- `recovery-actions.ts` (244) [server] — RecoveryInfo:19, RecoveryCommercial:30, RecoveryInput:32, getOrderRecovery:98, saveOrderRecovery:137, clearOrderRecovery:222
 - `reprogramming-actions.ts` (76) [server] — getReprogrammingRequests:25, requestOrderReprogramming:37, reviewOrderReprogramming:42
-- `satisfaction-actions.ts` (175) [server] — SatisfactionLine:18, SatisfactionInput:36, getOrderSatisfaction:70, saveOrderSatisfaction:100
+- `satisfaction-actions.ts` (180) [server] — SatisfactionLine:17, SatisfactionInput:37, getOrderSatisfaction:72, saveOrderSatisfaction:104
 - `settlement-actions.ts` (643) [server] — getPendingSettlements:219, getSettlementHistory:239, createSettlement:272, getSettlementStats:320, getDeliverySettlementDashboard:374, getRiderSettlementStats:503, toggleCommercialContacted:617
 - `sidebar-counts.ts` (138) — SidebarCounts:4, SidebarCountsUser:15, emptySidebarCounts:20, getSidebarCountsForUser:32
 - `status-actions.ts` (558) [server] — updateOrderStatus:35, reopenDeliveryOrder:316, markPartialDelivery:384
@@ -907,9 +907,10 @@
 
 - `NonPackedItem.tsx` (156) [client] — NonPackedItem:41
 - `NonPackedModal.tsx` (333) [client] — NonPackedModal:182
-- `RecoveryModal.tsx` (168) [client] — RecoveryModal:26
+- `RecoveryModal.tsx` (175) [client] — RecoveryModal:26
+- `RecoveryRowActions.tsx` (63) [client] — RecoveryRowActions:21
 - `ReminderMotif.tsx` (107) [client] — ReminderMotif:79
-- `SatisfactionModal.tsx` (211) [client] — SatisfactionModal:21
+- `SatisfactionModal.tsx` (217) [client] — SatisfactionModal:21
 - `WhatsAppSendModal.tsx` (135) [client] — WhatsAppSendModal:15
 
 ## modules/orders/helpers/
@@ -991,7 +992,7 @@
 
 ## prisma/
 
-- `schema.prisma` (884) — Role:9, OrderStatus:22, MovementType:43, PackingItemStatus:53, GiftApprovalStatus:59, DepositVerificationStatus:66, SettlementStatus:73, PromoType:79, PromoRule:85, ChatMessageScope:91, AccountingOperationType:97, AccountingOperationSource:103, AccountingCategoryType:110, AccountingSessionStatus:115, RiderTrackingState:120, RiderLocationPoint:134, User:149, RiderPersonnelProfile:177, RiderPersonnelDocument:190, ChatMessage:202, ChatRead:227, DeveloperAuditLog:240, AccountingSession:255, AccountingCategory:276, AccountingOperation:293, AccountingAuditLog:332, AccountingReport:356, AccountingGroup:379, StockMovement:396, Settlement:414, Category:429, SubCategory:439, Supplier:451, Product:459, StockMode:506, ProductStatus:512, ProductImage:519, ImageType:536, ProductVariant:543, Warehouse:557, StockLevel:567, Order:579, OrderItem:660, ProductSatisfaction:695, OrderRecovery:719, GiftApprovalRequest:741, CollectionRecord:765, PromoCode:775, PromoUsage:796, Customer:809, Commune:824, CmsContent:832, AppReferralCode:841, AppReferralClick:851, AppInstall:867
+- `schema.prisma` (887) — Role:9, OrderStatus:22, MovementType:43, PackingItemStatus:53, GiftApprovalStatus:59, DepositVerificationStatus:66, SettlementStatus:73, PromoType:79, PromoRule:85, ChatMessageScope:91, AccountingOperationType:97, AccountingOperationSource:103, AccountingCategoryType:110, AccountingSessionStatus:115, RiderTrackingState:120, RiderLocationPoint:134, User:149, RiderPersonnelProfile:177, RiderPersonnelDocument:190, ChatMessage:202, ChatRead:227, DeveloperAuditLog:240, AccountingSession:255, AccountingCategory:276, AccountingOperation:293, AccountingAuditLog:332, AccountingReport:356, AccountingGroup:379, StockMovement:396, Settlement:414, Category:429, SubCategory:439, Supplier:451, Product:459, StockMode:506, ProductStatus:512, ProductImage:519, ImageType:536, ProductVariant:543, Warehouse:557, StockLevel:567, Order:579, OrderItem:660, ProductSatisfaction:695, OrderRecovery:722, GiftApprovalRequest:744, CollectionRecord:768, PromoCode:778, PromoUsage:799, Customer:812, Commune:827, CmsContent:835, AppReferralCode:844, AppReferralClick:854, AppInstall:870
 - `seed.ts` (439)
 
 ## scripts/

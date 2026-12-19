@@ -3,6 +3,7 @@
 ## 2026-12-19 — Commandes récupérées : tout afficher par défaut
 
 - `/zangochap-manager/orders/recovered` semblait vide : elle ne montrait par défaut que les commandes déjà livrées. Par défaut elle montre maintenant toutes les récupérations saisies (livrées ou en attente), période selon la date d'intervention. Les totaux et montants ne comptent toujours que les commandes livrées.
+- Même page : boutons « Modifier » et « Retirer » sur chaque ligne (`RecoveryRowActions.tsx`), réservés aux administrateurs et développeurs (demande du propriétaire ; `canManageRecovery`, contrôlé aussi dans `saveOrderRecovery` et `clearOrderRecovery`). Le call center peut toujours déclarer une récupération ; une fois saisie, la fenêtre est en lecture seule pour lui. Le retrait demande confirmation, ne supprime pas la commande et est noté dans son historique.
 - Hébergement : la production est sur Dokploy, pas sur Vercel (précisé par le propriétaire).
 
 ## 2026-12-18 — Gestion des livreurs : le samedi n'est plus sauté

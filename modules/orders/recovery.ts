@@ -11,6 +11,13 @@ export const RECOVERED_STATUSES = ["DELIVERED", "PARTIALLY_DELIVERED"];
 /** Rôles autorisés (minuscules, comme dans la session), sur toute commande, quel que soit le commercial qui l'a enregistrée. */
 export const RECOVERY_ROLES = ["commercial", "admin", "developer"];
 
+/** Rôles qui peuvent modifier ou retirer une récupération déjà saisie (demande du propriétaire). */
+export const RECOVERY_MANAGE_ROLES = ["admin", "developer"];
+
+export function canManageRecovery(role: string | null | undefined) {
+  return RECOVERY_MANAGE_ROLES.includes(String(role || "").toLowerCase());
+}
+
 export const RECOVERY_NOTE_MAX = 500;
 
 /** Libellés des statuts « retour » tels qu'écrits dans Order.history par updateOrderStatus. */
