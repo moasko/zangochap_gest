@@ -1,134 +1,109 @@
-/* Planning des livreurs */
-.plan { display: flex; flex-direction: column; gap: 12px; }
-.plan-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-.plan-back {
-  height: 36px; display: inline-flex; align-items: center; gap: 6px; padding: 0 12px; border: 1px solid var(--line);
-  border-radius: 10px; background: white; color: var(--ink); font-size: 13px; font-weight: 800; text-decoration: none;
-}
-.plan-back:hover { border-color: var(--orange); color: var(--orange); }
-.plan-summary { display: flex; gap: 8px; flex-wrap: wrap; }
-.plan-summary > div {
-  display: flex; align-items: baseline; gap: 6px; padding: 8px 12px; border: 1px solid var(--line);
-  border-radius: 12px; background: white;
-}
-.plan-summary strong { color: var(--ink); font-size: 18px; font-weight: 900; }
-.plan-summary span { color: var(--brown-soft); font-size: 11px; font-weight: 800; }
-.plan-summary .warn strong { color: var(--amber); }
-.plan-help { margin: 0; padding: 10px 12px; border-radius: 10px; background: var(--cream); color: var(--brown); font-size: 12px; font-weight: 600; }
-.plan-help b { color: var(--ink); }
-.plan-tools { display: flex; gap: 8px; flex-wrap: wrap; }
-.plan-search {
-  flex: 1; min-width: 200px; height: 38px; display: flex; align-items: center; gap: 8px; padding: 0 12px;
-  border: 1px solid var(--line); border-radius: 10px; background: white; color: var(--brown-soft);
-}
-.plan-search:focus-within { border-color: var(--orange); }
-.plan-search input { flex: 1; min-width: 0; border: none; outline: none; background: transparent; font-family: inherit; font-size: 13px; color: var(--ink); }
-.plan-toggle {
-  height: 38px; padding: 0 12px; border: 1px dashed var(--line); border-radius: 10px; background: transparent;
-  color: var(--brown); font-size: 12px; font-weight: 800; cursor: pointer;
-}
-.plan-toggle.active, .plan-toggle:hover { border-color: var(--orange); color: var(--orange); }
+/* Planning des livreurs. Boutons, fenetres et panneau lateral viennent de delivery-screen.css (dl-*). */
+.plan .dl-card { margin-bottom: 14px; }
+.plan-week { display: flex; flex-direction: column; min-width: 0; padding: 0 10px; }
+.plan-week strong { color: var(--ink); font-family: var(--font-display); font-size: 21px; font-weight: 600; line-height: 1.25; }
+.plan-week small { color: var(--brown-soft); font-size: 13px; }
+.plan .dl-icon-btn:disabled { opacity: .4; }
 
-.plan-list { display: flex; flex-direction: column; gap: 8px; }
-.plan-row { border: 1px solid var(--line); border-radius: 12px; background: white; overflow: hidden; }
-.plan-row.open { border-color: var(--orange); box-shadow: var(--shadow-md); }
-.plan-row.dormant { opacity: 0.75; }
-.plan-row-head {
-  width: 100%; display: grid; grid-template-columns: 34px minmax(140px, 1.3fr) 172px minmax(0, 1fr) 150px 16px;
-  align-items: center; gap: 12px; padding: 10px 14px; border: none; background: transparent; cursor: pointer; text-align: left;
-}
-.plan-row-head:hover { background: var(--cream); }
-.plan-row-head:focus-visible { outline: 2px solid var(--orange); outline-offset: -2px; }
-.plan-avatar {
-  width: 34px; height: 34px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
-  background: var(--orange-soft); color: var(--orange-dark); font-weight: 900;
-}
-.plan-name { display: flex; flex-direction: column; min-width: 0; }
-.plan-name strong { color: var(--ink); font-size: 14px; font-weight: 900; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.plan-name small { color: var(--brown-soft); font-size: 11px; font-weight: 700; }
-.plan-days { display: flex; gap: 3px; }
-.plan-days span {
-  width: 22px; height: 22px; border-radius: 6px; display: inline-flex; align-items: center; justify-content: center;
-  background: var(--cream-2); color: var(--brown-soft); font-size: 10px; font-weight: 900; opacity: 0.55;
-}
-.plan-days span.on { background: var(--green-soft); color: var(--green); opacity: 1; }
-.plan-meta { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; min-width: 0; }
-.plan-tag {
-  max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 3px 8px; border-radius: 999px;
-  background: var(--blue-soft); color: var(--blue); font-size: 10px; font-weight: 900;
-}
-.plan-mode { padding: 3px 8px; border-radius: 999px; background: var(--cream-2); color: var(--brown-soft); font-size: 10px; font-weight: 900; }
-.plan-mode.manual { background: var(--orange-soft); color: var(--orange-dark); }
-.plan-status { justify-self: end; max-width: 150px; overflow: hidden; text-overflow: ellipsis; padding: 4px 10px; border-radius: 999px; font-size: 11px; font-weight: 900; white-space: nowrap; }
-.plan-status.ok { background: var(--green-soft); color: var(--green); }
-.plan-status.off { background: var(--red-soft); color: var(--red); }
-.plan-chevron { color: var(--brown-soft); transition: transform 0.2s; }
-.plan-row.open .plan-chevron { transform: rotate(180deg); }
+/* ---------- Communes sans livreur ---------- */
+.plan-gaps { align-items: flex-start; flex-wrap: nowrap; margin-bottom: 14px; }
+.plan-gaps > svg { margin-top: 2px; }
+.plan-gaps strong { font-weight: 600; }
+.plan-gaps li { display: flex; align-items: center; gap: 4px 10px; flex-wrap: wrap; margin-top: 4px; }
+.plan-gaps button { min-height: 28px; padding: 0; border: 0; background: none; color: inherit; font-size: 13px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
 
-.plan-editor { display: flex; flex-direction: column; gap: 14px; padding: 14px 16px 16px; border-top: 1px solid var(--line); background: var(--cream); }
-.plan-switch { display: inline-flex; align-items: center; gap: 8px; color: var(--ink); font-size: 13px; font-weight: 800; cursor: pointer; }
-.plan-switch input { width: 18px; height: 18px; accent-color: var(--orange); }
-.plan-field { display: flex; flex-direction: column; gap: 6px; }
-.plan-label { display: inline-flex; align-items: center; gap: 6px; color: var(--brown); font-size: 11px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.05em; }
-.plan-label small { text-transform: none; letter-spacing: 0; font-weight: 700; color: var(--brown-soft); }
-.plan-day-toggles, .plan-communes { display: flex; gap: 6px; flex-wrap: wrap; }
-.plan-day-toggles button, .plan-communes button {
-  height: 32px; padding: 0 11px; border: 1px solid var(--line); border-radius: 8px; background: white;
-  color: var(--brown); font-size: 12px; font-weight: 800; cursor: pointer;
-}
-.plan-day-toggles button.on { border-color: var(--green); background: var(--green-soft); color: var(--green); }
-.plan-communes button.on { border-color: var(--blue); background: var(--blue-soft); color: var(--blue); }
-.plan-day-toggles button:disabled, .plan-communes button:disabled { opacity: 0.45; cursor: not-allowed; }
-.plan-capacity { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-.plan-capacity input {
-  width: 90px; height: 34px; padding: 0 10px; border: 1px solid var(--line); border-radius: 8px; background: white;
-  font-family: inherit; font-size: 13px; font-weight: 800;
-}
-.plan-capacity small, .plan-empty { color: var(--brown-soft); font-size: 11px; font-weight: 700; }
-.plan-absences { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; }
-.plan-absences li {
-  display: flex; align-items: center; gap: 10px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px;
-  background: white; font-size: 12px; font-weight: 800; color: var(--ink);
-}
-.plan-absences em { color: var(--brown-soft); font-style: normal; font-weight: 700; }
-.plan-absences button { margin-left: auto; border: none; background: transparent; color: var(--red); cursor: pointer; display: inline-flex; }
-.plan-absence-form { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-.plan-absence-form label { display: inline-flex; align-items: center; gap: 6px; color: var(--brown); font-size: 12px; font-weight: 800; }
-.plan-absence-form input {
-  height: 34px; padding: 0 10px; border: 1px solid var(--line); border-radius: 8px; background: white;
-  font-family: inherit; font-size: 12px; color: var(--ink);
-}
-.plan-absence-form input[type="text"] { flex: 1; min-width: 160px; }
-.plan-actions { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
-.plan-btn {
-  height: 36px; display: inline-flex; align-items: center; gap: 6px; padding: 0 14px; border-radius: 10px;
-  border: 1px solid transparent; font-size: 13px; font-weight: 900; cursor: pointer;
-}
-.plan-btn.primary { background: var(--orange); color: white; }
-.plan-btn.primary:hover:not(:disabled) { background: var(--orange-dark); }
-.plan-btn.ghost { background: white; border-color: var(--line); color: var(--ink); }
-.plan-btn.link { margin-right: auto; background: transparent; color: var(--brown); }
-.plan-btn:disabled { opacity: 0.45; cursor: not-allowed; }
-.plan-switch input:focus-visible, .plan-day-toggles button:focus-visible, .plan-communes button:focus-visible,
-.plan-btn:focus-visible { outline: 2px solid var(--orange); outline-offset: 2px; }
-.plan-none { display: flex; align-items: center; gap: 8px; padding: 16px; color: var(--brown-soft); font-size: 13px; font-weight: 700; }
+/* ---------- Semaine ---------- */
+.plan-table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.plan-table :is(th, td) { padding: 0; border-bottom: 1px solid var(--line); font-weight: 500; text-align: center; vertical-align: middle; }
+.plan-table thead th { padding: 10px 2px; background: var(--cream); color: var(--brown-soft); font-size: 12px; text-transform: none; letter-spacing: 0; }
+.plan-table thead th:first-child { width: 30%; padding-left: 16px; text-align: left; font-weight: 600; }
+.plan-table thead :is(span, b, small) { display: block; }
+.plan-table thead span::first-letter { text-transform: uppercase; }
+.plan-table thead b { color: var(--ink); font-size: 16px; font-weight: 600; line-height: 1.3; }
+.plan-table thead small { font-size: 11px; white-space: nowrap; }
+.plan-table thead .is-today :is(span, b) { color: var(--orange-dark); }
+.plan-rider { width: 100%; min-height: 60px; padding: 8px 12px 8px 16px; display: flex; align-items: center; gap: 11px; border: 0; background: none; color: var(--ink); text-align: left; }
+.plan-rider > span { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.plan-rider strong { font-size: 14px; font-weight: 600; }
+.plan-rider small { color: var(--brown-soft); font-size: 12px; }
+.plan-rider :is(strong, small) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.plan-rider:hover strong { text-decoration: underline; }
+.plan-table td { padding: 5px 3px; }
+.plan-cell { width: 100%; min-height: 44px; padding: 0 2px; display: flex; align-items: center; justify-content: center; border: 1px solid transparent; border-radius: 8px; background: none; color: var(--brown-soft); font-size: 12px; font-weight: 600; }
+.plan-cell em { display: none; font-style: normal; }
+.plan-cell.is-present, .plan-legend .is-present { background: var(--green-soft); color: #1F5C3A; }
+.plan-cell.is-auto, .plan-legend .is-auto { border: 1px dashed var(--green); color: var(--green); }
+.plan-cell.is-absent, .plan-legend .is-absent { background: var(--red-soft); color: #9C2C12; }
+.plan-cell:hover { border: 1px solid var(--brown-soft); }
+.plan-legend { display: flex; align-items: center; gap: 8px 20px; flex-wrap: wrap; min-height: 48px; padding: 8px 16px; color: var(--brown-soft); font-size: 12px; }
+.plan-legend span { display: inline-flex; align-items: center; gap: 7px; }
+.plan-legend i { width: 14px; height: 14px; border: 1px solid var(--line-2); border-radius: 4px; }
+.plan-legend :is(.is-present, .is-absent) { border-color: transparent; }
+.plan-legend button { margin-left: auto; }
 
-@media (max-width: 900px) {
-  .plan-row-head { grid-template-columns: 34px minmax(0, 1fr) auto 16px; }
-  .plan-days, .plan-meta { display: none; }
-}
-@media (max-width: 520px) {
-  .plan-row-head { grid-template-columns: 34px minmax(0, 1fr) 16px; }
-  .plan-status { grid-column: 2 / 3; justify-self: start; }
-  .plan-chevron { grid-row: 1; grid-column: 3; }
-  .plan-actions .plan-btn { flex: 1; justify-content: center; }
-  .plan-btn.link { flex-basis: 100%; }
-}
+/* ---------- Communes ---------- */
+.plan-communes button { width: 100%; min-height: 54px; padding: 9px 16px; display: grid; grid-template-columns: minmax(110px, 180px) minmax(0, 1fr) 16px; align-items: center; gap: 4px 16px; border: 0; border-bottom: 1px solid var(--line); background: none; color: var(--ink); font-size: 14px; text-align: left; }
+.plan-communes button:hover { background: var(--cream); }
+.plan-communes strong { font-weight: 600; }
+.plan-communes svg { color: var(--brown-soft); }
+.plan-chips { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.plan-chips > small { color: var(--brown-soft); font-size: 13px; }
+.plan-chips > small.dl-missing { color: var(--red); font-weight: 600; }
+.plan-chips > span { padding: 4px 10px; border-radius: 6px; background: var(--cream-2); font-size: 13px; font-weight: 600; }
+.plan-chips > span.is-off { background: var(--red-soft); color: #9C2C12; }
+.plan-chips > span small { font-size: 12px; font-weight: 500; }
 
-/* Interrupteur : attribution a la validation call center */
-.plan-auto {
-  display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; border: 1px solid var(--line);
-  border-radius: 12px; background: white;
+/* ---------- Attribution immediate ---------- */
+.plan-auto { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 14px 16px; }
+.plan-auto h2 { font-size: 14px; font-weight: 600; }
+.plan-auto p { margin-top: 3px; color: var(--brown-soft); font-size: 13px; line-height: 1.5; }
+.plan-switch { position: relative; width: 46px; height: 28px; flex-shrink: 0; padding: 0; border: 0; border-radius: 14px; background: var(--brown-soft); transition: background .15s; }
+.plan-switch i { position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: white; transition: transform .15s; }
+.plan-switch[aria-checked="true"] { background: var(--green); }
+.plan-switch[aria-checked="true"] i { transform: translateX(18px); }
+.plan-switch:disabled { opacity: .5; }
+
+/* ---------- Panneau et fenetres ---------- */
+.plan-drawer header span { display: flex; flex-direction: column; }
+.plan-drawer header small, .plan-muted, .plan-line p { color: var(--brown-soft); font-size: 13px; }
+.plan-drawer h3 { color: var(--ink); font-size: 14px; }
+.plan-line { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.plan-day-toggles { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; }
+.plan-day-toggles button { min-height: 42px; padding: 0; border: 1px solid var(--line-2); border-radius: 8px; background: white; color: var(--brown-soft); font-size: 13px; font-weight: 600; }
+.plan-day-toggles button[aria-pressed="true"] { border-color: transparent; background: var(--green-soft); color: #1F5C3A; }
+.plan-number { width: 76px; min-height: 42px; flex-shrink: 0; border: 1px solid var(--line-2); border-radius: 8px; background: white; color: var(--ink); font-family: inherit; font-size: 16px; font-weight: 600; text-align: center; }
+.plan-number:focus { outline: 0; border-color: var(--orange); box-shadow: 0 0 0 3px var(--orange-soft); }
+.plan-absences li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 6px 0; border-bottom: 1px solid var(--line); }
+.plan-absences span { display: flex; flex-direction: column; }
+.plan-absences strong { font-weight: 600; }
+.plan-absences small { color: var(--brown-soft); font-size: 13px; }
+.plan-add, .plan-reset { align-self: flex-start; }
+.plan-reset { color: var(--red); }
+.plan-absence-form { display: flex; flex-direction: column; gap: 14px; padding: 14px; border-radius: 10px; background: var(--cream); }
+.plan-dates { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.plan-dates :is(label, input) { min-width: 0; }
+.plan-error { color: var(--red); font-size: 13px; }
+
+@media (max-width: 760px) {
+  .plan .dl-top { flex-direction: row !important; flex-wrap: nowrap; }
+  .plan .dl-views { flex: 1; width: auto; }
+  .plan .plan-back { width: auto; min-height: 44px; }
+  .plan-dates { gap: 8px; }
+  .plan-dates input { padding-inline: 8px; }
+  .plan-week { align-items: center; text-align: center; }
+  .plan-week strong { font-size: 17px; }
+  .plan-table, .plan-table tbody { display: block; }
+  .plan-table thead { display: none; }
+  .plan-table tr { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; padding: 4px 12px 14px; border-bottom: 1px solid var(--line); }
+  .plan-table :is(tbody th, td) { display: block; padding: 0; border: 0; }
+  .plan-table tbody th { grid-column: 1 / -1; }
+  .plan-rider { min-height: 52px; padding: 8px 0; }
+  .plan-cell { min-height: 50px; flex-direction: column; gap: 2px; }
+  .plan-cell em { display: block; font-size: 11px; }
+  .plan-cell.is-absent span { font-size: 10px; }
+  .plan-legend { gap: 8px 14px; padding-inline: 14px; }
+  .plan-legend button { margin-left: 0; min-height: 40px; }
+  .plan-communes button { grid-template-columns: minmax(0, 1fr) 16px; min-height: 64px; padding-inline: 14px; }
+  .plan-chips { grid-row: 2; }
+  .plan-communes svg { grid-area: 1 / 2 / 3 / 3; }
 }
-.plan-auto.on { border-color: var(--green); background: var(--green-soft); }
-.plan-auto small { color: var(--brown); font-size: 12px; font-weight: 600; }

@@ -30,8 +30,8 @@ interface DeliveryDispatchModalProps {
 }
 
 const REASON_LABELS: Record<string, string> = {
-  repro: "meme livreur (repro)",
-  fixed: "commune affectee (alternance)",
+  repro: "même livreur (repro)",
+  fixed: "commune affectée (alternance)",
   zone: "livreur habituel de la commune (alternance)",
 };
 
@@ -42,7 +42,7 @@ export default function DeliveryDispatchModal({ date, orderIds, onClose, onAppli
   const [error, setError] = useState<string | null>(null);
   const [capacity, setCapacity] = useState<number | null>(null);
   const [presentIds, setPresentIds] = useState<string[] | null>(null);
-  // Colis confirmes / en preparation inclus par defaut (attribues d'avance, visibles du livreur une fois emballes).
+  // Colis confirmes / en preparation inclus par defaut (attribues d'avance, visibles du livreur une fois emballés).
   const [includeUnpacked, setIncludeUnpacked] = useState(true);
   const [overrides, setOverrides] = useState<Record<string, string>>({});
   // Selection de colis a deplacer avant validation.
@@ -172,10 +172,10 @@ export default function DeliveryDispatchModal({ date, orderIds, onClose, onAppli
       isOpen
       xl
       onClose={busy ? () => undefined : onClose}
-      title={`Repartition automatique du ${date.split("-").reverse().join("/")}`}
+      title={`Répartition automatique du ${date.split("-").reverse().join("/")}`}
       footer={result ? (
         <>
-          {onOpenAudit && <button className="btn-secondary" onClick={onOpenAudit}>Controler la repartition</button>}
+          {onOpenAudit && <button className="btn-secondary" onClick={onOpenAudit}>Contrôler la répartition</button>}
           <button className="btn-orange" onClick={onClose}>Fermer</button>
         </>
       ) : (
@@ -185,7 +185,7 @@ export default function DeliveryDispatchModal({ date, orderIds, onClose, onAppli
             className="btn-orange"
             onClick={apply}
             disabled={busy || !plan || finalAssignments.length === 0 || planIsStale}
-            title={planIsStale ? "Recalculez apres avoir modifie les parametres" : undefined}
+            title={planIsStale ? "Recalculez après avoir modifié les paramètres" : undefined}
           >
             <Zap size={14} /> {isApplying ? "Attribution..." : `Attribuer ${finalAssignments.length} commande(s)`}
           </button>
@@ -197,10 +197,10 @@ export default function DeliveryDispatchModal({ date, orderIds, onClose, onAppli
 
         {result ? (
           <div className="dispatch-result">
-            <p><Check size={16} /> <strong>{result.assignedCount}</strong> commande(s) attribuee(s).</p>
+            <p><Check size={16} /> <strong>{result.assignedCount}</strong> commande(s) attribuée(s).</p>
             {result.skipped.length > 0 && (
               <>
-                <p className="dispatch-muted">{result.skipped.length} commande(s) non attribuee(s) au moment de l&apos;ecriture :</p>
+                <p className="dispatch-muted">{result.skipped.length} commande(s) non attribuée(s) au moment de l&apos;écriture :</p>
                 <ul className="dispatch-skip-list">
                   {result.skipped.map((item) => <li key={item.orderId}><strong>{item.ref}</strong> — {item.reason}</li>)}
                 </ul>
@@ -208,20 +208,20 @@ export default function DeliveryDispatchModal({ date, orderIds, onClose, onAppli
             )}
           </div>
         ) : !plan ? (
-          <p className="dispatch-muted">{isLoading ? "Calcul de la repartition..." : "Aucune proposition."}</p>
+          <p className="dispatch-muted">{isLoading ? "Calcul de la répartition..." : "Aucune proposition."}</p>
         ) : (
           <>
             <div className="auto-preview-head dispatch-head">
-              <div><span className="summary-label">A attribuer</span><strong>{finalAssignments.length}</strong></div>
-              <div><span className="summary-label">Livreurs presents</span><strong>{presentRiders.length}</strong></div>
-              <div><span className="summary-label">Non reparties</span><strong>{plan.skipped.length}</strong></div>
-              <div><span className="summary-label">Dont non emballes</span><strong>{unpackedCount}</strong></div>
+              <div><span className="summary-label">À attribuer</span><strong>{finalAssignments.length}</strong></div>
+              <div><span className="summary-label">Livreurs présents</span><strong>{presentRiders.length}</strong></div>
+              <div><span className="summary-label">Non réparties</span><strong>{plan.skipped.length}</strong></div>
+              <div><span className="summary-label">Dont non emballés</span><strong>{unpackedCount}</strong></div>
             </div>
 
             <section className="dispatch-settings">
               <div className="dispatch-settings-row">
                 <h4>
-                  <Users size={14} /> Livreurs presents
+                  <Users size={14} /> Livreurs présents
                   <Link href="/zangochap-manager/admin/delivery/planning" className="dispatch-planning-link">Modifier le planning</Link>
                 </h4>
                 <label className="dispatch-capacity">
@@ -236,13 +236,13 @@ export default function DeliveryDispatchModal({ date, orderIds, onClose, onAppli
                     onChange={(event) => setCapacity(Number(event.target.value) || null)}
                   />
                 </label>
-                <label className="dispatch-unpacked" title="Colis confirmes ou en preparation : attribues d'avance, le livreur les voit une fois emballes">
+                <label className="dispatch-unpacked" title="Colis confirmés ou en préparation : attribués d'avance, le livreur les voit une fois emballés">
                   <input
                     type="checkbox"
                     checked={includeUnpacked}
                     onChange={(event) => setIncludeUnpacked(event.target.checked)}
                   />
-                  Inclure les colis non emballes
+                  Inclure les colis non emballés
                 </label>
                 <button
                   className={planIsStale ? "btn-orange" : "btn-secondary"}
@@ -264,9 +264,9 @@ export default function DeliveryDispatchModal({ date, orderIds, onClose, onAppli
                       aria-pressed={present}
                       title={[
                         rider.presenceReason,
-                        rider.fixedCommunes.length ? `Communes affectees : ${rider.fixedCommunes.join(", ")}` : "",
+                        rider.fixedCommunes.length ? `Communes affectées : ${rider.fixedCommunes.join(", ")}` : "",
                         rider.capacity ? `Plafond : ${rider.capacity}` : "",
-                        rider.zones.map((zone) => `${zone.commune} ${zone.pct}%`).join(", ") || "Pas d'historique recent",
+                        rider.zones.map((zone) => `${zone.commune} ${zone.pct}%`).join(", ") || "Pas d'historique récent",
                       ].filter(Boolean).join(" · ")}
                     >
                       <span>{rider.name}</span>
@@ -284,17 +284,17 @@ export default function DeliveryDispatchModal({ date, orderIds, onClose, onAppli
                   </button>
                 )}
               </div>
-              {planIsStale && <p className="dispatch-hint">Parametres modifies : cliquez sur Recalculer avant d&apos;attribuer.</p>}
+              {planIsStale && <p className="dispatch-hint">Paramètres modifiés : cliquez sur Recalculer avant d&apos;attribuer.</p>}
             </section>
 
             {picked.size > 0 && (
               <div className="dispatch-movebar">
-                <strong>{picked.size} colis selectionne(s)</strong>
+                <strong>{picked.size} colis sélectionné(s)</strong>
                 <select className="field-input" value={moveTarget} onChange={(event) => setMoveTarget(event.target.value)} aria-label="Livreur de destination">
-                  <option value="">Deplacer vers...</option>
+                  <option value="">Déplacer vers...</option>
                   {presentRiders.map((rider) => <option key={rider.id} value={rider.id}>{rider.name}</option>)}
                 </select>
-                <button type="button" className="btn-orange" onClick={movePicked} disabled={!moveTarget}>Deplacer</button>
+                <button type="button" className="btn-orange" onClick={movePicked} disabled={!moveTarget}>Déplacer</button>
                 <button type="button" className="btn-secondary" onClick={() => setPicked(new Set())}>Annuler</button>
               </div>
             )}
@@ -309,7 +309,7 @@ export default function DeliveryDispatchModal({ date, orderIds, onClose, onAppli
                       <div className="driver-avatar-small">{rider!.name.charAt(0)}</div>
                       <div>
                         <h4>{rider!.name}</h4>
-                        <p>{rider!.before} deja attribue(s), {rider!.before + orders.length} apres · {formatPrice(cash)} a encaisser</p>
+                        <p>{rider!.before} déjà attribué(s), {rider!.before + orders.length} après · {formatPrice(cash)} à encaisser</p>
                       </div>
                       <strong>+{orders.length}</strong>
                     </div>
@@ -317,14 +317,14 @@ export default function DeliveryDispatchModal({ date, orderIds, onClose, onAppli
                       {communes.map((commune) => <span key={commune}>{commune}</span>)}
                     </div>
                     <details className="dispatch-orders">
-                      <summary>Voir / deplacer les colis</summary>
+                      <summary>Voir / déplacer les colis</summary>
                       <label className="dispatch-pick-all">
                         <input
                           type="checkbox"
                           checked={orders.every((order) => picked.has(order.id))}
                           onChange={(event) => togglePicked(orders.map((order) => order.id), event.target.checked)}
                         />
-                        Tout selectionner ({orders.length})
+                        Tout sélectionner ({orders.length})
                       </label>
                       {orders.map((order) => (
                         <div key={order.id} className={`dispatch-order${picked.has(order.id) ? " is-picked" : ""}`}>
@@ -333,7 +333,7 @@ export default function DeliveryDispatchModal({ date, orderIds, onClose, onAppli
                               type="checkbox"
                               checked={picked.has(order.id)}
                               onChange={(event) => togglePicked([order.id], event.target.checked)}
-                              aria-label={`Selectionner ${order.ref}`}
+                              aria-label={`Sélectionner ${order.ref}`}
                             />
                             {order.ref}
                           </label>
@@ -341,7 +341,7 @@ export default function DeliveryDispatchModal({ date, orderIds, onClose, onAppli
                             {order.commune} · {order.customerName} · {REASON_LABELS[order.reason] || order.reason}
                             {order.previousRiderName && order.previousRiderName !== rider!.name ? ` · avant : ${order.previousRiderName}` : ""}
                             {order.missingAddress ? " · sans adresse" : ""}
-                            {order.status === "CONFIRMED" || order.status === "PREPARING" ? " · pas encore emballe" : ""}
+                            {order.status === "CONFIRMED" || order.status === "PREPARING" ? " · pas encore emballé" : ""}
                           </span>
                           <select
                             className="field-input dispatch-move"
@@ -357,12 +357,12 @@ export default function DeliveryDispatchModal({ date, orderIds, onClose, onAppli
                   </div>
                 );
               })}
-              {groups.length === 0 && <p className="dispatch-muted">Aucune commande a attribuer pour cette date.</p>}
+              {groups.length === 0 && <p className="dispatch-muted">Aucune commande à attribuer pour cette date.</p>}
             </div>
 
             {skippedByReason.length > 0 && (
               <details className="dispatch-skipped">
-                <summary><AlertTriangle size={14} /> {plan.skipped.length} commande(s) non reparties — a traiter a la main</summary>
+                <summary><AlertTriangle size={14} /> {plan.skipped.length} commande(s) non réparties — à traiter à la main</summary>
                 {skippedByReason.map(([reason, items]) => (
                   <div key={reason} className="dispatch-skip-group">
                     <strong>{reason} ({items.length})</strong>

@@ -2,33 +2,20 @@
 
 import React, { useMemo, useState, useTransition } from "react";
 import Link from "next/link";
-import { ArrowLeft, CalendarOff, Check, ChevronDown, Plus, RotateCcw, Search, Trash2, Truck } from "lucide-react";
-import { COMMUNES } from "@/lib/constants";
+import { AlertTriangle, ArrowLeft, CalendarDays, Check, ChevronLeft, ChevronRight, MapPin, Search, X } from "lucide-react";
+import { getInitials } from "@/lib/constants";
 import { useToast } from "@/components/Toast";
 import { reloadOnStaleServerAction } from "@/lib/stale-server-action";
+import { ConfirmDialog } from "@/app/zangochap-manager/admin/delivery/DeliveryDialogs";
+import { parseKey, plural, shiftKey, shortDay } from "@/app/zangochap-manager/admin/delivery/delivery-utils";
 import { resetRiderPlanning, saveRiderPlanning, setAutoAssignOnConfirm } from "@/modules/delivery-planning/actions";
-import {
-  DEFAULT_WORK_DAYS,
-  WEEK_DAYS,
-  getRiderAvailability,
-  type RiderAbsence,
-  type RiderPlanning,
-} from "@/modules/delivery-planning/types";
+import type { RiderPlanning } from "@/modules/delivery-planning/types";
+import { COMMUNE_NAMES, absenceOn, assignedTo, dayState, isPresent, isTeam, uncoveredCommunes, type DayState, type PlanningRider } from "../helpers/week";
+import { CommuneDialog, DayDialog, RiderDrawer, Switch } from "./PlanningDialogs";
+import "@/app/zangochap-manager/admin/delivery/delivery-screen.css";
 import "./planning.css";
 
 type Overview = Awaited<ReturnType<typeof import("@/modules/delivery-planning/actions").getDeliveryPlanningOverview>>;
-type RiderRow = Overview["riders"][number];
-
-const COMMUNE_NAMES = Object.keys(COMMUNES).sort((a, b) => a.localeCompare(b));
-const DEFAULT_PLANNING: RiderPlanning = { inDispatch: true, workDays: DEFAULT_WORK_DAYS, absences: [], fixedCommunes: [], capacity: null };
-
-function formatDay(value: string) {
-  return value.split("-").reverse().join("/");
-}
-
-function newId() {
-  return typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID().slice(0, 12) : String(Date.now());
-}
 
 /** Actions remplacables pour l'apercu local fictif ; par defaut les Server Actions. */
 export type PlanningActions = {
@@ -37,305 +24,255 @@ export type PlanningActions = {
   setAuto: typeof setAutoAssignOnConfirm;
 };
 
+type Dialog =
+  | { kind: "day"; riderId: string; date: string }
+  | { kind: "rider"; riderId: string }
+  | { kind: "commune"; commune: string }
+  | { kind: "auto" }
+  | null;
+
+const STATE_LABEL: Record<DayState, string> = {
+  present: "Présent", auto: "Proposé d'office", rest: "Repos", absent: "Absent", out: "Hors répartition", idle: "Sans activité",
+};
+
+const fold = (text: string) => text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+const dayName = (key: string) => parseKey(key).toLocaleDateString("fr-FR", { weekday: "short" }).replace(".", "");
+const dayNumber = (key: string) => parseKey(key).getDate();
+const dayMonth = (key: string) => parseKey(key).toLocaleDateString("fr-FR", { day: "numeric", month: "long" });
+
 export default function PlanningClient({ initial, actions }: { initial: Overview; actions?: Partial<PlanningActions> }) {
   const saveAction = actions?.save ?? saveRiderPlanning;
   const resetAction = actions?.reset ?? resetRiderPlanning;
   const setAutoAction = actions?.setAuto ?? setAutoAssignOnConfirm;
-  const [rows, setRows] = useState<RiderRow[]>(initial.riders);
+  const { today, tomorrow } = initial;
+
+  const [riders, setRiders] = useState<PlanningRider[]>(initial.riders);
   const [autoOnConfirm, setAutoOnConfirm] = useState(initial.autoAssignOnConfirm);
-  const [openId, setOpenId] = useState<string | null>(null);
-  const [draft, setDraft] = useState<RiderPlanning>(DEFAULT_PLANNING);
-  const [absenceForm, setAbsenceForm] = useState({ from: initial.tomorrow, to: initial.tomorrow, reason: "" });
+  const [view, setView] = useState<"semaine" | "communes">("semaine");
+  const [week, setWeek] = useState(0);
   const [search, setSearch] = useState("");
   const [showDormant, setShowDormant] = useState(false);
-  const [isPending, startTransition] = useTransition();
+  const [dialog, setDialog] = useState<Dialog>(null);
+  const [busy, startTransition] = useTransition();
   const { showToast } = useToast();
 
-  const withAvailability = (row: RiderRow, planning: RiderPlanning | null): RiderRow => ({
-    ...row,
-    planning,
-    today: getRiderAvailability(planning || undefined, initial.today, row.recentlyActive),
-    tomorrow: getRiderAvailability(planning || undefined, initial.tomorrow, row.recentlyActive),
+  const days = useMemo(() => Array.from({ length: 7 }, (_, index) => shiftKey(today, week * 7 + index)), [today, week]);
+  const gaps = useMemo(() => days.map((date) => ({ date, communes: uncoveredCommunes(riders, date) })).filter((item) => item.communes.length > 0), [days, riders]);
+  // Regroupe par commune : « Cocody : sam. 26, lun. 28 ».
+  const gapsByCommune = COMMUNE_NAMES
+    .map((commune) => ({ commune, dates: gaps.filter((gap) => gap.communes.includes(commune)).map((gap) => gap.date) }))
+    .filter((item) => item.dates.length > 0);
+  const team = riders.filter(isTeam);
+  const dormant = riders.length - team.length;
+  const term = fold(search.trim());
+  const visible = riders.filter((rider) => (term
+    ? fold(rider.name).includes(term) || rider.planning?.fixedCommunes.some((commune) => fold(commune).includes(term))
+    : showDormant || isTeam(rider)));
+  const communes = COMMUNE_NAMES.filter((commune) => !term || fold(commune).includes(term) || assignedTo(riders, commune).some((rider) => fold(rider.name).includes(term)))
+    .sort((a, b) => Number(assignedTo(riders, b).length > 0) - Number(assignedTo(riders, a).length > 0));
+  const current = dialog && "riderId" in dialog ? riders.find((rider) => rider.id === dialog.riderId) : undefined;
+
+  const setPlanning = (id: string, planning: RiderPlanning | null) => setRiders((list) => list.map((rider) => (rider.id === id ? { ...rider, planning } : rider)));
+
+  const run = (task: () => Promise<void>) => startTransition(async () => {
+    try {
+      await task();
+    } catch (error: unknown) {
+      if (reloadOnStaleServerAction(error)) return;
+      showToast(error instanceof Error ? error.message : "Enregistrement impossible", "error");
+    }
   });
 
-  const isTeam = (row: RiderRow) => Boolean(row.planning) || row.recentlyActive;
-  const team = rows.filter(isTeam);
-  const dormantCount = rows.length - team.length;
-  const visible = useMemo(() => {
-    const term = search.trim().toLowerCase();
-    return rows.filter((row) => (showDormant || isTeam(row) || openId === row.id)
-      && (!term || row.name.toLowerCase().includes(term)));
-  }, [rows, search, showDormant, openId]);
-
-  const tomorrowPresent = rows.filter((row) => row.tomorrow.present).length;
-  const tomorrowAbsent = team.filter((row) => !row.tomorrow.present).length;
-  const todayPresent = rows.filter((row) => row.today.present).length;
-
-  const open = (row: RiderRow) => {
-    if (openId === row.id) {
-      setOpenId(null);
-      return;
+  const saveRiders = (changes: { rider: PlanningRider; planning: RiderPlanning }[], message: string) => run(async () => {
+    // Un livreur apres l'autre : en cas d'echec, ceux deja enregistres restent affiches comme tels.
+    for (const { rider, planning } of changes) {
+      const result = await saveAction(rider.id, planning);
+      if (!result.success) {
+        showToast(changes.length > 1 ? `${rider.name} : ${result.error}` : result.error, "error");
+        return;
+      }
+      setPlanning(rider.id, result.planning);
     }
-    setOpenId(row.id);
-    setDraft(structuredClone(row.planning || DEFAULT_PLANNING));
-    setAbsenceForm({ from: initial.tomorrow, to: initial.tomorrow, reason: "" });
-  };
+    setDialog(null);
+    showToast(message, "success");
+  });
 
-  const current = rows.find((row) => row.id === openId) || null;
-  const isDirty = Boolean(current) && JSON.stringify(draft) !== JSON.stringify(current!.planning || null);
+  const resetRider = (rider: PlanningRider) => run(async () => {
+    const result = await resetAction(rider.id);
+    if (!result.success) return showToast(result.error, "error");
+    setPlanning(rider.id, null);
+    setDialog(null);
+    showToast(`Planning de ${rider.name} supprimé`, "success");
+  });
 
-  const toggleDay = (day: number) => setDraft((d) => ({
-    ...d,
-    workDays: d.workDays.includes(day) ? d.workDays.filter((x) => x !== day) : [...d.workDays, day].sort(),
-  }));
-  const toggleCommune = (commune: string) => setDraft((d) => ({
-    ...d,
-    fixedCommunes: d.fixedCommunes.includes(commune) ? d.fixedCommunes.filter((x) => x !== commune) : [...d.fixedCommunes, commune],
-  }));
-  const addAbsence = () => {
-    if (!absenceForm.from || !absenceForm.to) return;
-    if (absenceForm.to < absenceForm.from) {
-      showToast("La fin de l'absence precede son debut.", "error");
-      return;
-    }
-    const absence: RiderAbsence = { id: newId(), from: absenceForm.from, to: absenceForm.to, reason: absenceForm.reason.trim() };
-    setDraft((d) => ({ ...d, absences: [...d.absences, absence].sort((a, b) => a.from.localeCompare(b.from)) }));
-    setAbsenceForm((f) => ({ ...f, reason: "" }));
-  };
-  const removeAbsence = (id: string) => setDraft((d) => ({ ...d, absences: d.absences.filter((a) => a.id !== id) }));
+  const setAuto = (enabled: boolean) => run(async () => {
+    const result = await setAutoAction(enabled);
+    if (!result.success) return showToast(result.error, "error");
+    setAutoOnConfirm(result.enabled);
+    setDialog(null);
+    showToast(result.enabled ? "Attribution dès la confirmation activée" : "Attribution dès la confirmation désactivée", "success");
+  });
 
-  const toggleAutoOnConfirm = (enabled: boolean) => {
-    if (enabled && !confirm("Activer l'attribution automatique ? Chaque commande confirmee par le call center recevra immediatement un livreur.")) return;
-    startTransition(async () => {
-      try {
-        const result = await setAutoAction(enabled);
-        if (!result.success) {
-          showToast(result.error, "error");
-          return;
-        }
-        setAutoOnConfirm(result.enabled);
-        showToast(result.enabled ? "Attribution a la validation activee" : "Attribution a la validation desactivee", "success");
-      } catch (e: unknown) {
-        if (reloadOnStaleServerAction(e)) return;
-        showToast(e instanceof Error ? e.message : "Erreur", "error");
-      }
-    });
-  };
-
-  const save = () => {
-    if (!current) return;
-    startTransition(async () => {
-      try {
-        const result = await saveAction(current.id, draft);
-        if (!result.success) {
-          showToast(result.error, "error");
-          return;
-        }
-        setRows((list) => list.map((row) => (row.id === current.id ? withAvailability(row, result.planning) : row)));
-        setDraft(structuredClone(result.planning));
-        showToast(`Planning de ${current.name} enregistre`, "success");
-      } catch (e: unknown) {
-        if (reloadOnStaleServerAction(e)) return;
-        showToast(e instanceof Error ? e.message : "Erreur", "error");
-      }
-    });
-  };
-
-  const reset = () => {
-    if (!current || !current.planning) return;
-    if (!confirm(`Supprimer le planning de ${current.name} ? Il sera propose selon son activite recente.`)) return;
-    startTransition(async () => {
-      try {
-        const result = await resetAction(current.id);
-        if (!result.success) {
-          showToast(result.error, "error");
-          return;
-        }
-        setRows((list) => list.map((row) => (row.id === current.id ? withAvailability(row, null) : row)));
-        setDraft(structuredClone(DEFAULT_PLANNING));
-        showToast(`${current.name} repasse en automatique`, "success");
-      } catch (e: unknown) {
-        if (reloadOnStaleServerAction(e)) return;
-        showToast(e instanceof Error ? e.message : "Erreur", "error");
-      }
-    });
-  };
+  const openDay = (rider: PlanningRider, date: string, state: DayState) => setDialog(
+    state === "present" || state === "auto" || state === "absent" ? { kind: "day", riderId: rider.id, date } : { kind: "rider", riderId: rider.id },
+  );
 
   return (
-    <div className="content animate-fade-in plan">
-      <div className="plan-head">
-        <Link href="/zangochap-manager/admin/delivery" className="plan-back"><ArrowLeft size={15} /> Livraisons</Link>
-        <div className="plan-summary">
-          <div><strong>{todayPresent}</strong><span>presents aujourd&apos;hui</span></div>
-          <div><strong>{tomorrowPresent}</strong><span>presents demain ({formatDay(initial.tomorrow)})</span></div>
-          <div className={tomorrowAbsent ? "warn" : ""}><strong>{tomorrowAbsent}</strong><span>absents ou au repos demain</span></div>
+    <div className="content animate-fade-in dl plan">
+      <div className="dl-top">
+        <div className="dl-segment dl-views" role="group" aria-label="Affichage">
+          <button type="button" aria-pressed={view === "semaine"} onClick={() => setView("semaine")}><CalendarDays size={16} aria-hidden /> Semaine</button>
+          <button type="button" aria-pressed={view === "communes"} onClick={() => setView("communes")}><MapPin size={16} aria-hidden /> Communes</button>
         </div>
+        <Link href="/zangochap-manager/admin/delivery" className="dl-btn plan-back"><ArrowLeft size={15} aria-hidden /> Livraisons</Link>
       </div>
 
-      <section className={`plan-auto ${autoOnConfirm ? "on" : ""}`}>
-        <label className="plan-switch">
-          <input
-            type="checkbox"
-            checked={autoOnConfirm}
-            disabled={isPending}
-            onChange={(e) => toggleAutoOnConfirm(e.target.checked)}
-          />
-          <span>Attribuer le livreur des la validation par le call center</span>
+      <div className="dl-when">
+        <div className="dl-period">
+          <button type="button" className="dl-icon-btn" onClick={() => setWeek((value) => value - 1)} disabled={week === 0} aria-label="7 jours précédents"><ChevronLeft size={18} aria-hidden /></button>
+          <div className="plan-week">
+            <strong>{dayMonth(days[0])} – {dayMonth(days[6])}</strong>
+            <small>{riders.filter((rider) => isPresent(rider, today)).length} présents aujourd&apos;hui · {riders.filter((rider) => isPresent(rider, tomorrow)).length} demain</small>
+          </div>
+          <button type="button" className="dl-icon-btn" onClick={() => setWeek((value) => value + 1)} aria-label="7 jours suivants"><ChevronRight size={18} aria-hidden /></button>
+        </div>
+        {week > 0 && <button type="button" className="dl-text-btn" onClick={() => setWeek(0)}>Revenir à aujourd&apos;hui</button>}
+      </div>
+
+      {gaps.length > 0 && (
+        <div className="dl-notice plan-gaps" role="status">
+          <AlertTriangle size={16} aria-hidden />
+          <div>
+            <strong>Communes sans livreur présent</strong>
+            <ul>
+              {gapsByCommune.map(({ commune, dates }) => (
+                <li key={commune}>
+                  <button type="button" onClick={() => setDialog({ kind: "commune", commune })} title={`Choisir qui livre ${commune}`}>{commune}</button>
+                  <span>{dates.map((date) => shortDay(date).toLowerCase()).join(", ")}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      )}
+
+      <div className="dl-bar">
+        <label className="dl-search">
+          <Search size={16} aria-hidden />
+          <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Livreur ou commune" aria-label="Chercher un livreur ou une commune" />
+          {search && <button type="button" onClick={() => setSearch("")} aria-label="Effacer la recherche"><X size={15} aria-hidden /></button>}
         </label>
-        <small>
-          {autoOnConfirm
-            ? "Actif : chaque commande confirmee recoit immediatement son livreur (communes affectees, presence, plafond). Le livreur ne la voit qu'une fois emballee. L'admin peut toujours deplacer les colis."
-            : "Inactif : les livreurs sont attribues le soir avec « Repartir auto » ou a la main."}
-        </small>
+      </div>
+
+      {view === "semaine" ? (
+        <div className="dl-card">
+          <table className="plan-table">
+            <thead>
+              <tr>
+                <th scope="col">Livreur</th>
+                {days.map((date) => (
+                  <th key={date} scope="col" className={date === today ? "is-today" : ""}>
+                    <span>{date === today ? "Auj." : dayName(date)}</span><b>{dayNumber(date)}</b>
+                    <small>{plural(riders.filter((rider) => isPresent(rider, date)).length, "présent")}</small>
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {visible.map((rider) => (
+                <tr key={rider.id}>
+                  <th scope="row">
+                    <button type="button" className="plan-rider" onClick={() => setDialog({ kind: "rider", riderId: rider.id })} aria-label={`Modifier le planning de ${rider.name}`}>
+                      <i className="dl-avatar" aria-hidden>{getInitials(rider.name)}</i>
+                      <span>
+                        <strong>{rider.name}</strong>
+                        <small>
+                          {rider.planning ? rider.planning.fixedCommunes.join(", ") || "Aucune commune affectée" : isTeam(rider) ? "Sans planning" : "Sans activité récente"}
+                          {rider.planning?.capacity ? ` · ${rider.planning.capacity} colis max` : ""}
+                        </small>
+                      </span>
+                    </button>
+                  </th>
+                  {days.map((date) => {
+                    const state = dayState(rider, date);
+                    const reason = state === "absent" ? absenceOn(rider.planning, date)?.reason : "";
+                    const label = `${STATE_LABEL[state]}${reason ? ` : ${reason}` : ""}`;
+                    return (
+                      <td key={date}>
+                        <button type="button" className={`plan-cell is-${state}`} onClick={() => openDay(rider, date, state)} title={label} aria-label={`${rider.name}, ${shortDay(date)} : ${label}`}>
+                          <em aria-hidden>{dayName(date).slice(0, 1).toUpperCase()}{dayNumber(date)}</em>
+                          {state === "present" || state === "auto" ? <Check size={16} aria-hidden /> : state === "absent" ? <span>Absent</span> : <span aria-hidden>–</span>}
+                        </button>
+                      </td>
+                    );
+                  })}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {visible.length === 0 && <div className="dl-empty"><h2>Aucun livreur trouvé</h2><p>Essayez un autre nom ou une autre commune.</p></div>}
+          <div className="plan-legend">
+            <span><i className="is-present" /> Présent</span>
+            <span><i className="is-auto" /> Sans planning, proposé d&apos;office</span>
+            <span><i className="is-absent" /> Absent</span>
+            <span><i /> Repos</span>
+            {!term && dormant > 0 && <button type="button" className="dl-text-btn" onClick={() => setShowDormant((value) => !value)}>{showDormant ? "Masquer" : "Afficher"} {plural(dormant, "compte")} sans activité</button>}
+          </div>
+        </div>
+      ) : (
+        <div className="dl-card">
+          <ul className="plan-communes">
+            {communes.map((commune) => {
+              const assigned = assignedTo(riders, commune);
+              const missing = gaps.filter((gap) => gap.communes.includes(commune));
+              return (
+                <li key={commune}>
+                  <button type="button" onClick={() => setDialog({ kind: "commune", commune })} aria-label={`Choisir qui livre ${commune}`}>
+                    <strong>{commune}</strong>
+                    <span className="plan-chips">
+                      {assigned.map((rider) => (
+                        <span key={rider.id} className={isPresent(rider, tomorrow) ? "" : "is-off"}>
+                          {rider.name}{!isPresent(rider, tomorrow) && <small> · {STATE_LABEL[dayState(rider, tomorrow)].toLowerCase()} demain</small>}
+                        </span>
+                      ))}
+                      {assigned.length === 0 && <small>Livreurs habituels de la zone</small>}
+                      {missing.length > 0 && <small className="dl-missing">Personne : {missing.map((gap) => shortDay(gap.date).toLowerCase()).join(", ")}</small>}
+                    </span>
+                    <ChevronRight size={16} aria-hidden />
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+          {communes.length === 0 && <div className="dl-empty"><h2>Aucune commune trouvée</h2></div>}
+          <p className="dl-foot">Une commune se partage à parts égales entre les livreurs affectés. Si tous sont absents, ses colis attendent votre choix.</p>
+        </div>
+      )}
+
+      <section className="dl-card plan-auto">
+        <div>
+          <h2>Attribuer dès la confirmation du call center</h2>
+          <p>{autoOnConfirm
+            ? "Activé : chaque commande confirmée reçoit tout de suite son livreur. Il ne la voit qu'une fois emballée."
+            : "Désactivé : les colis sont attribués avec « Répartir » ou à la main, depuis Livraisons."}</p>
+        </div>
+        <Switch checked={autoOnConfirm} disabled={busy} label="Attribuer dès la confirmation du call center" onChange={(next) => (next ? setDialog({ kind: "auto" }) : setAuto(false))} />
       </section>
 
-      <p className="plan-help">
-        La repartition automatique coche les livreurs <b>presents</b> du jour. Sans planning, un livreur est propose
-        s&apos;il a livre ces 7 derniers jours. Les colis d&apos;une commune sont <b>partages a parts egales</b> entre
-        les livreurs qui y sont <b>affectes</b> (15 colis, 3 livreurs : 5 chacun). Hors Abidjan ne part jamais chez un livreur non affecte.
-      </p>
-
-      <div className="plan-tools">
-        <label className="plan-search">
-          <Search size={15} />
-          <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Rechercher un livreur" aria-label="Rechercher un livreur" />
-        </label>
-        {dormantCount > 0 && (
-          <button type="button" className={`plan-toggle ${showDormant ? "active" : ""}`} onClick={() => setShowDormant((v) => !v)}>
-            {showDormant ? "Masquer" : "Afficher"} les comptes sans activite ({dormantCount})
-          </button>
-        )}
-      </div>
-
-      <div className="plan-list">
-        {visible.map((row) => {
-          const isOpen = openId === row.id;
-          const planning = row.planning;
-          return (
-            <section key={row.id} className={`plan-row ${isOpen ? "open" : ""} ${!isTeam(row) ? "dormant" : ""}`}>
-              <button type="button" className="plan-row-head" onClick={() => open(row)} aria-expanded={isOpen}>
-                <div className="plan-avatar">{row.name.charAt(0)}</div>
-                <div className="plan-name">
-                  <strong>{row.name}</strong>
-                  <small>{row.recentCount} colis / 14 j{row.lastDelivery ? ` · dernier ${formatDay(row.lastDelivery)}` : ""}</small>
-                </div>
-                <div className="plan-days" aria-label="Jours de travail">
-                  {WEEK_DAYS.map((day) => (
-                    <span key={day.value} className={(planning?.workDays || (row.recentlyActive ? DEFAULT_WORK_DAYS : [])).includes(day.value) ? "on" : ""} title={day.label}>
-                      {day.short}
-                    </span>
-                  ))}
-                </div>
-                <div className="plan-meta">
-                  {planning?.fixedCommunes.length ? <span className="plan-tag">{planning.fixedCommunes.join(", ")}</span> : null}
-                  {planning?.capacity ? <span className="plan-tag">max {planning.capacity}</span> : null}
-                  <span className={`plan-mode ${planning ? "manual" : ""}`}>{planning ? "Planning" : "Auto"}</span>
-                </div>
-                <div className={`plan-status ${row.tomorrow.present ? "ok" : "off"}`} title={`Demain : ${row.tomorrow.reason}`}>
-                  {row.tomorrow.present ? "Demain : present" : `Demain : ${row.tomorrow.reason.replace("Absent : ", "")}`}
-                </div>
-                <ChevronDown size={16} className="plan-chevron" />
-              </button>
-
-              {isOpen && (
-                <div className="plan-editor">
-                  <label className="plan-switch">
-                    <input type="checkbox" checked={draft.inDispatch} onChange={(e) => setDraft((d) => ({ ...d, inDispatch: e.target.checked }))} />
-                    <span>Inclus dans la repartition automatique</span>
-                  </label>
-
-                  <div className="plan-field">
-                    <span className="plan-label">Jours de travail</span>
-                    <div className="plan-day-toggles">
-                      {WEEK_DAYS.map((day) => (
-                        <button
-                          key={day.value}
-                          type="button"
-                          className={draft.workDays.includes(day.value) ? "on" : ""}
-                          onClick={() => toggleDay(day.value)}
-                          aria-pressed={draft.workDays.includes(day.value)}
-                          disabled={!draft.inDispatch}
-                        >
-                          {day.label.slice(0, 3)}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
-                  <div className="plan-field">
-                    <span className="plan-label">Plafond de colis par jour</span>
-                    <div className="plan-capacity">
-                      <input
-                        type="number"
-                        min={1}
-                        max={60}
-                        placeholder="General"
-                        value={draft.capacity ?? ""}
-                        onChange={(e) => setDraft((d) => ({ ...d, capacity: e.target.value ? Math.max(1, Math.min(60, Number(e.target.value))) : null }))}
-                        disabled={!draft.inDispatch}
-                      />
-                      <small>Vide = plafond choisi dans la fenetre de repartition.</small>
-                    </div>
-                  </div>
-
-                  <div className="plan-field">
-                    <span className="plan-label">Communes affectees <small>(partage egal avec les autres livreurs affectes)</small></span>
-                    <div className="plan-communes">
-                      {COMMUNE_NAMES.map((commune) => (
-                        <button
-                          key={commune}
-                          type="button"
-                          className={draft.fixedCommunes.includes(commune) ? "on" : ""}
-                          onClick={() => toggleCommune(commune)}
-                          aria-pressed={draft.fixedCommunes.includes(commune)}
-                          disabled={!draft.inDispatch}
-                        >
-                          {commune}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
-                  <div className="plan-field">
-                    <span className="plan-label"><CalendarOff size={14} /> Absences</span>
-                    {draft.absences.length === 0 && <small className="plan-empty">Aucune absence prevue.</small>}
-                    <ul className="plan-absences">
-                      {draft.absences.map((absence) => (
-                        <li key={absence.id}>
-                          <span>{absence.from === absence.to ? formatDay(absence.from) : `${formatDay(absence.from)} → ${formatDay(absence.to)}`}</span>
-                          {absence.reason && <em>{absence.reason}</em>}
-                          <button type="button" onClick={() => removeAbsence(absence.id)} aria-label="Supprimer l'absence"><Trash2 size={14} /></button>
-                        </li>
-                      ))}
-                    </ul>
-                    <div className="plan-absence-form">
-                      <label>Du <input type="date" value={absenceForm.from} onChange={(e) => setAbsenceForm((f) => ({ ...f, from: e.target.value, to: f.to < e.target.value ? e.target.value : f.to }))} /></label>
-                      <label>Au <input type="date" value={absenceForm.to} min={absenceForm.from} onChange={(e) => setAbsenceForm((f) => ({ ...f, to: e.target.value }))} /></label>
-                      <input type="text" maxLength={80} placeholder="Motif (conge, malade...)" value={absenceForm.reason} onChange={(e) => setAbsenceForm((f) => ({ ...f, reason: e.target.value }))} />
-                      <button type="button" className="plan-btn ghost" onClick={addAbsence}><Plus size={14} /> Ajouter</button>
-                    </div>
-                  </div>
-
-                  <div className="plan-actions">
-                    {row.planning && (
-                      <button type="button" className="plan-btn link" onClick={reset} disabled={isPending}>
-                        <RotateCcw size={14} /> Revenir en automatique
-                      </button>
-                    )}
-                    <button type="button" className="plan-btn ghost" onClick={() => setOpenId(null)} disabled={isPending}>Fermer</button>
-                    <button type="button" className="plan-btn primary" onClick={save} disabled={isPending || !isDirty}>
-                      <Check size={14} /> {isPending ? "Enregistrement..." : "Enregistrer"}
-                    </button>
-                  </div>
-                </div>
-              )}
-            </section>
-          );
-        })}
-        {visible.length === 0 && (
-          <div className="plan-none"><Truck size={18} /> Aucun livreur ne correspond.</div>
-        )}
-      </div>
+      {dialog?.kind === "day" && current && (
+        <DayDialog rider={current} date={dialog.date} busy={busy} onClose={() => setDialog(null)} onEdit={() => setDialog({ kind: "rider", riderId: current.id })}
+          onSave={(planning, message) => saveRiders([{ rider: current, planning }], message)} />
+      )}
+      {dialog?.kind === "rider" && current && (
+        <RiderDrawer key={current.id} rider={current} today={today} tomorrow={tomorrow} busy={busy} onClose={() => setDialog(null)} onReset={() => resetRider(current)}
+          onSave={(planning, message) => saveRiders([{ rider: current, planning }], message)} />
+      )}
+      {dialog?.kind === "commune" && (
+        <CommuneDialog commune={dialog.commune} riders={riders} busy={busy} onClose={() => setDialog(null)} onSave={(changes) => saveRiders(changes, `Livreurs de ${dialog.commune} enregistrés`)} />
+      )}
+      {dialog?.kind === "auto" && (
+        <ConfirmDialog title="Activer l'attribution immédiate ?" message="Chaque commande confirmée par le call center recevra aussitôt un livreur, selon les communes, les présences et les plafonds de ce planning." confirmLabel="Activer" busy={busy} onClose={() => setDialog(null)} onConfirm={() => setAuto(true)} />
+      )}
     </div>
   );
 }

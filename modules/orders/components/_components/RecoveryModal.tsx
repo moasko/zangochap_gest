@@ -4,9 +4,11 @@
 // retournée ou reprogrammée par un commercial.
 
 import React, { useEffect, useState, useTransition } from "react";
-import { Check, RotateCcw, Trash2 } from "lucide-react";
+import { AlertTriangle, Check, RotateCcw, Trash2 } from "lucide-react";
 import Modal from "@/components/Modal";
 import { useToast } from "@/components/Toast";
+import { reloadOnStaleServerAction } from "@/lib/stale-server-action";
+import { ConfirmDialog, useDialogKeys } from "@/app/zangochap-manager/admin/delivery/DeliveryDialogs";
 import { RECOVERY_NOTE_MAX, type RelaunchPlan } from "../../recovery";
 import {
   clearOrderRecovery,
@@ -15,6 +17,15 @@ import {
   type RecoveryCommercial,
   type RecoveryInfo,
 } from "../../actions/recovery-actions";
+import "@/app/zangochap-manager/admin/delivery/delivery-screen.css";
+import "../recovered/recovered.css";
+
+/** Actions remplaçables pour l'aperçu local fictif ; par défaut les Server Actions. */
+export type RecoveryModalActions = {
+  get?: typeof getOrderRecovery;
+  save?: typeof saveOrderRecovery;
+  clear?: typeof clearOrderRecovery;
+};
 
 function dayInput(date: Date) {
   const month = String(date.getMonth() + 1).padStart(2, "0");
@@ -38,11 +49,16 @@ export default function RecoveryModal({
   order,
   onClose,
   onSaved,
+  actions,
 }: {
   order: { id: string; ref?: string | null; customerName?: string | null; commercialName?: string | null };
   onClose: () => void;
   onSaved?: () => void;
+  actions?: RecoveryModalActions;
 }) {
+  const getAction = actions?.get ?? getOrderRecovery;
+  const saveAction = actions?.save ?? saveOrderRecovery;
+  const clearAction = actions?.clear ?? clearOrderRecovery;
   const { showToast } = useToast();
   const [isPending, startTransition] = useTransition();
   const [loaded, setLoaded] = useState(false);
@@ -55,6 +71,16 @@ export default function RecoveryModal({
   const [canManage, setCanManage] = useState(false);
   const [plan, setPlan] = useState<RelaunchPlan | null>(null);
   const [deliveryDate, setDeliveryDate] = useState(nextDeliveryInput());
+  const [askClear, setAskClear] = useState(false);
+  // Augmenté pour relire la commande sans fermer la fenêtre.
+  const [version, setVersion] = useState(0);
+  // Retirée sans être encore ressaisie : la liste est relue à la fermeture, pas pendant la saisie.
+  const [clearedHere, setClearedHere] = useState(false);
+  const close = () => {
+    if (clearedHere) onSaved?.();
+    onClose();
+  };
+  useDialogKeys(close, isPending || askClear);
   // Déjà saisie : seuls un administrateur ou un développeur peuvent la changer.
   const readOnly = Boolean(recovery) && !canManage;
   const relaunch = !recovery && plan?.mode === "relaunch";
@@ -64,7 +90,7 @@ export default function RecoveryModal({
 
   useEffect(() => {
     let cancelled = false;
-    getOrderRecovery(order.id)
+    getAction(order.id)
       .then((result) => {
         if (cancelled) return;
         if (!result.success) {
@@ -88,7 +114,7 @@ export default function RecoveryModal({
         if (!cancelled) setLoadError("Impossible de charger la commande.");
       });
     return () => { cancelled = true; };
-  }, [order.id]);
+  }, [order.id, version, getAction]);
 
   const finish = (message: string) => {
     showToast(message, "success");
@@ -106,112 +132,136 @@ export default function RecoveryModal({
       return;
     }
     startTransition(async () => {
-      const result = await saveOrderRecovery(order.id, { commercialId, interventionDate, note, deliveryDate: relaunch ? deliveryDate : null });
-      if (!result.success) {
-        showToast(result.error, "error");
-        return;
+      try {
+        const result = await saveAction(order.id, { commercialId, interventionDate, note, deliveryDate: relaunch ? deliveryDate : null });
+        if (!result.success) {
+          showToast(result.error, "error");
+          return;
+        }
+        finish(result.relaunched ? `${order.ref || "Commande"} relancée : collecte et emballage à refaire` : result.changed ? "Récupération enregistrée" : "Aucun changement à enregistrer.");
+      } catch (error: unknown) {
+        if (reloadOnStaleServerAction(error)) return;
+        showToast("La récupération n'a pas pu être enregistrée. Réessayez.", "error");
       }
-      finish(result.relaunched ? `${order.ref || "Commande"} relancée : collecte et emballage à refaire ✓` : result.changed ? "Récupération enregistrée ✓" : "Aucun changement à enregistrer.");
     });
   };
 
   const clear = () => {
-    if (!window.confirm("Retirer la récupération de cette commande ? Son statut ne change pas. Le retrait sera noté dans l'historique.")) return;
     startTransition(async () => {
-      const result = await clearOrderRecovery(order.id);
-      if (!result.success) {
-        showToast(result.error, "error");
-        return;
+      try {
+        const result = await clearAction(order.id);
+        if (!result.success) {
+          showToast(result.error, "error");
+          return;
+        }
+        setAskClear(false);
+        if (!needsNewRecovery) {
+          finish("Récupération retirée");
+          return;
+        }
+        // La commande est revenue : la fenêtre reste ouverte pour la relancer tout de suite.
+        setLoaded(false);
+        setInterventionDate(todayInput());
+        setNote("");
+        setClearedHere(true);
+        setVersion((value) => value + 1);
+      } catch (error: unknown) {
+        if (reloadOnStaleServerAction(error)) return;
+        showToast("Le retrait n'a pas pu être enregistré. Réessayez.", "error");
       }
-      finish("Récupération retirée.");
     });
   };
 
   return (
-    <Modal
-      isOpen
-      onClose={onClose}
-      title={
-        <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
-          <RotateCcw size={18} /> Commande récupérée · {order.ref || ""}
-        </span>
-      }
-      footer={
-        <>
-          {recovery && canManage && (
-            <button type="button" className="btn-secondary" onClick={clear} disabled={isPending} style={{ marginRight: "auto", color: "var(--red, #DC2626)" }}>
-              <Trash2 size={14} /> Retirer
-            </button>
-          )}
-          <button type="button" className="btn-secondary" onClick={onClose} disabled={isPending}>Fermer</button>
-          {!readOnly && !blocked && (
-            <button type="button" className="btn-orange" onClick={save} disabled={isPending || !loaded}>
-              <Check size={14} /> {isPending ? "Enregistrement..." : relaunch ? "Récupérer et relancer" : "Enregistrer"}
-            </button>
-          )}
-        </>
-      }
-    >
-      <div style={{ display: "grid", gap: 14 }}>
-        <div style={{ fontSize: 13, color: "var(--brown-soft, #6b4838)" }}>
-          Client : <strong style={{ color: "var(--ink, #1A1410)" }}>{order.customerName || "—"}</strong>
-          {order.commercialName ? <> · Commercial de la commande : <strong style={{ color: "var(--ink, #1A1410)" }}>{order.commercialName}</strong></> : null}
-          <br />
-          Indiquez le commercial qui a rappelé le client. La commande comptera comme récupérée quand elle sera livrée.
-        </div>
+    <>
+      <Modal
+        isOpen
+        onClose={isPending ? () => undefined : close}
+        className="dl-modal rec-modal"
+        title={`${recovery ? "Récupération de" : "Récupérer"} ${order.ref || "la commande"}`}
+        footer={
+          <>
+            {recovery && canManage && !needsNewRecovery && (
+              <button type="button" className="dl-btn is-danger dl-push-left" onClick={() => setAskClear(true)} disabled={isPending}>
+                <Trash2 size={15} aria-hidden /> Retirer
+              </button>
+            )}
+            <button type="button" className="dl-btn" onClick={close} disabled={isPending}>Fermer</button>
+            {!readOnly && !blocked && !loadError && (
+              <button type="button" className={`dl-btn${needsNewRecovery ? "" : " is-primary"}`} onClick={save} disabled={isPending || !loaded}>
+                <Check size={15} aria-hidden /> {isPending ? "Enregistrement…" : relaunch ? "Récupérer et relancer" : needsNewRecovery ? "Corriger seulement" : "Enregistrer"}
+              </button>
+            )}
+            {needsNewRecovery && canManage && (
+              <button type="button" className="dl-btn is-primary" onClick={() => setAskClear(true)} disabled={isPending}>
+                <RotateCcw size={15} aria-hidden /> Retirer et relancer
+              </button>
+            )}
+          </>
+        }
+      >
+        <p className="dl-modal-intro">
+          {order.customerName || "Client sans nom"}{order.commercialName ? ` · vendue par ${order.commercialName}` : ""}
+        </p>
 
-        {loadError && <div style={{ color: "var(--red, #DC2626)", fontWeight: 700 }}>{loadError}</div>}
-        {!loaded && !loadError && <div style={{ fontSize: 13 }}>Chargement…</div>}
-
-        {loaded && blocked && (
-          <div role="alert" style={{ color: "var(--red, #DC2626)", fontWeight: 700, fontSize: 13 }}>{plan?.reason}</div>
-        )}
+        {loadError && <p className="rec-modal-error" role="alert">{loadError}</p>}
+        {!loaded && !loadError && <p className="dl-modal-intro">Chargement…</p>}
+        {loaded && blocked && <p className="rec-modal-error" role="alert">{plan?.reason}</p>}
 
         {loaded && !blocked && (
           <>
             {relaunch && (
-              <div style={{ fontSize: 13, background: "var(--cream, #FAF6F0)", border: "1px solid var(--line)", borderRadius: 10, padding: "10px 12px" }}>
-                <strong>La commande repart comme une nouvelle, avec la même référence.</strong> Elle passe en « Confirmée » : collecte, emballage et étiquette à refaire, livreur à réattribuer. Les articles, les prix et l&apos;historique sont conservés.
-              </div>
+              <p className="dl-modal-text">
+                <strong>La commande repart avec la même référence.</strong> Collecte, emballage et étiquette sont à refaire, et le livreur à réattribuer. Articles, prix et historique sont conservés.
+              </p>
             )}
-            {!recovery && plan?.mode === "note" && <div style={{ fontSize: 13, fontWeight: 700 }}>{plan.reason}</div>}
+            {!recovery && plan?.mode === "note" && <p className="dl-notice">{plan.reason}</p>}
             {needsNewRecovery && (
-              <div style={{ fontSize: 13, fontWeight: 700 }}>
-                Pour relancer cette commande, {canManage ? "retirez cette récupération" : "un administrateur doit retirer cette récupération"}, puis récupérez-la à nouveau.
-              </div>
+              <p className="dl-notice">
+                <AlertTriangle size={15} aria-hidden />
+                <span>Cette commande n&apos;est pas livrée. {canManage ? "« Retirer et relancer » efface cette récupération, puis vous permet d'en saisir une nouvelle." : "Pour la relancer, un administrateur doit d'abord retirer cette récupération."}</span>
+              </p>
             )}
-            {readOnly && <div style={{ fontSize: 13, fontWeight: 700 }}>Récupération déjà saisie : seul un administrateur peut la modifier ou la retirer.</div>}
-            <label style={{ display: "grid", gap: 6, fontSize: 13, fontWeight: 700 }}>
-              Commercial intervenant
-              <select className="field-input" value={commercialId} onChange={(event) => setCommercialId(event.target.value)} disabled={isPending || readOnly}>
+            {readOnly && <p className="dl-notice">Déjà saisie : seul un administrateur peut la modifier ou la retirer.</p>}
+            <label className="dl-field">
+              Commercial qui a rappelé le client
+              <select value={commercialId} onChange={(event) => setCommercialId(event.target.value)} disabled={isPending || readOnly}>
                 <option value="">Choisir…</option>
                 {commercials.map((commercial) => <option key={commercial.id} value={commercial.id}>{commercial.name}</option>)}
               </select>
             </label>
-            <label style={{ display: "grid", gap: 6, fontSize: 13, fontWeight: 700 }}>
-              Date de l&apos;intervention
-              <input type="date" className="field-input" value={interventionDate} max={todayInput()} onChange={(event) => setInterventionDate(event.target.value)} disabled={isPending || readOnly} />
-            </label>
-            {relaunch && (
-              <label style={{ display: "grid", gap: 6, fontSize: 13, fontWeight: 700 }}>
-                Nouvelle date de livraison
-                <input type="date" className="field-input" value={deliveryDate} min={todayInput()} onChange={(event) => setDeliveryDate(event.target.value)} disabled={isPending} />
+            <div className="rec-modal-dates">
+              <label className="dl-field">
+                Date de l&apos;intervention
+                <input type="date" value={interventionDate} max={todayInput()} onChange={(event) => setInterventionDate(event.target.value)} disabled={isPending || readOnly} />
               </label>
-            )}
-            <label style={{ display: "grid", gap: 6, fontSize: 13, fontWeight: 700 }}>
+              {relaunch && (
+                <label className="dl-field">
+                  Nouvelle date de livraison
+                  <input type="date" value={deliveryDate} min={todayInput()} onChange={(event) => setDeliveryDate(event.target.value)} disabled={isPending} />
+                </label>
+              )}
+            </div>
+            <label className="dl-field">
               Commentaire (facultatif)
-              <textarea className="field-input" rows={3} maxLength={RECOVERY_NOTE_MAX} value={note} onChange={(event) => setNote(event.target.value)} disabled={isPending || readOnly} placeholder="Ex. : client rappelé, nouvelle date de livraison convenue" />
+              <textarea rows={3} maxLength={RECOVERY_NOTE_MAX} value={note} onChange={(event) => setNote(event.target.value)} disabled={isPending || readOnly} placeholder="Ex. : client rappelé, nouvelle date convenue" />
             </label>
-            {recovery && (
-              <div style={{ fontSize: 11, color: "var(--brown-soft, #6b4838)" }}>
-                Saisie par {recovery.createdByName || "—"}
-                {recovery.updatedByName && recovery.updatedByName !== recovery.createdByName ? `, modifiée par ${recovery.updatedByName}` : ""}
-                , dernière modification le {new Date(recovery.updatedAt).toLocaleString("fr-FR")}.
-              </div>
-            )}
+            <p className="dl-modal-hint">
+              La commande compte comme récupérée une fois livrée.
+              {recovery && ` Saisie par ${recovery.createdByName || "—"}${recovery.updatedByName && recovery.updatedByName !== recovery.createdByName ? `, modifiée par ${recovery.updatedByName}` : ""}, le ${new Date(recovery.updatedAt).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" })}.`}
+            </p>
           </>
         )}
-      </div>
-    </Modal>
+      </Modal>
+      {askClear && (
+        <ConfirmDialog
+          title={needsNewRecovery ? "Retirer puis relancer ?" : "Retirer cette récupération ?"}
+          message={needsNewRecovery
+            ? "La récupération actuelle est retirée tout de suite et notée dans l'historique. Vous saisirez ensuite la nouvelle, avec sa date de livraison."
+            : "La commande garde son statut. Le retrait est noté dans son historique."}
+          confirmLabel="Retirer" danger busy={isPending} onClose={() => setAskClear(false)} onConfirm={clear}
+        />
+      )}
+    </>
   );
 }

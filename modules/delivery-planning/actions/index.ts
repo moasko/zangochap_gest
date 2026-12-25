@@ -70,7 +70,7 @@ export async function getDeliveryPlanningOverview() {
 }
 
 function validationMessage(error: unknown) {
-  if (error instanceof ZodError) return error.issues[0]?.message || "Donnees invalides";
+  if (error instanceof ZodError) return error.issues[0]?.message || "Données invalides";
   return error instanceof Error ? error.message : "Erreur";
 }
 

@@ -4,7 +4,7 @@
 > Format : `fichier` (lignes) [server|client] — symboles exportés `nom:ligne`. Les lignes sont indicatives : confirmer avec Grep avant édition.
 > Gros fichiers (≥ 1500 lignes) : plan interne (**composant**, handler, «SECTION JSX») ; lire uniquement la plage utile (Read offset/limit).
 > CSS, SQL, JSON, Markdown, `public/`, `scratch/` exclus. Contexte métier : `docs/PROJECT_MAP.md`.
-469 fichiers de code, 90410 lignes.
+480 fichiers de code, 91095 lignes.
 
 
 ## ./
@@ -267,9 +267,10 @@
 
 ## app/dev/delivery-preview/
 
-- `DeliveryDemo.tsx` (190) [client] — DEMO_RIDERS:21, DeliveryDemo:68
-- `PlanningDemo.tsx` (48) [client] — PlanningDemo:15
-- `page.tsx` (29) — dynamic:12, DeliveryPreview:14
+- `DeliveryDemo.tsx` (223) [client] — DEMO_RIDERS:22, DeliveryDemo:100
+- `PlanningDemo.tsx` (51) [client] — PlanningDemo:15
+- `RecoveredDemo.tsx` (84) [client] — RecoveredDemo:35
+- `page.tsx` (31) — dynamic:14, DeliveryPreview:16
 
 ## app/dev/personnel-preview/
 
@@ -356,9 +357,14 @@
 
 ## app/zangochap-manager/admin/delivery/
 
-- `AdminDeliveryClient.tsx` (1592) [client] — AdminDeliveryClient:168
-  - plan interne : **canAssignDeliveryOrder**:84, **getOrderRisks**:88, **matchesDateInput**:104, **getOrderTimestamp**:108, **dateInputValue**:112, **getNextDeliveryDate**:120, **matchesStatusFilter**:135, **shiftDateInput**:143, **RiderOptions**:150, label:153, handleAssign:196, handleBulkAssign:220, handleAutoAssign:253, handleAudit:264, handleReproDispo:272, handleReopenDelivery:297, toggleSelect:319, toggleAll:329, handleExportWord:576, handlePrintSheet:705, cleanup:721, «BULK ACTION BAR»:897, «TABLE VIEW»:919, «DISPATCH VIEW»:1024, «DELIVERY SHEET VIEW»:1210, **ColumnSelect**:1512, **OrderMiniCard**:1532
-- `page.tsx` (70) — dynamic:8, AdminDeliveryPage:12
+- `AdminDeliveryClient.tsx` (460) [client] — AdminDeliveryClient:63
+- `DeliveryArchives.tsx` (107) [client] — DeliveryArchives:23
+- `DeliveryBoard.tsx` (97) [client] — UNASSIGNED:8, DeliveryBoard:16
+- `DeliveryDialogs.tsx` (278) [client] — useDialogKeys:16, RiderPicker:32, ConfirmDialog:119, RescheduleDialog:139, ReopenDialog:177, OrderDrawer:207
+- `DeliveryList.tsx` (166) [client] — GroupCheckbox:15, DeliveryList:109
+- `DeliverySheets.tsx` (167) [client] — DeliverySheets:55
+- `delivery-utils.ts` (311) — Deliveryman:4, DeliveryAdminItem:12, DeliveryAdminOrder:14, ViewMode:43, StatusFilter:44, Period:47, NO_COMMUNE:57, STATUS_TABS:59, plural:68, dateKey:72, parseKey:77, shiftKey:81, nextDeliveryKey:88, orderDay:95, longDay:99, shortDay:103, relativeDay:107, isLate:115, matchesPeriod:120, periodLabel:127, orderAmount:136, sumAmount:139, canAssign:141, needsRider:144, isUnpacked:146, canReschedule:149, canAutoDispatch:152, communeOf:155, getChecks:158, matchesStatus:171, matchesSearch:183, CommuneGroup:193, groupByCommune:196, closedDay:215, collectedAmount:222, DeliverySheet:229, buildSheets:242, shortRef:260, buildWordDocument:284
+- `page.tsx` (74) — dynamic:8, AdminDeliveryPage:12
 
 ## app/zangochap-manager/admin/delivery-sheet/
 
@@ -600,7 +606,7 @@
 
 ## app/zangochap-manager/orders/recovered/
 
-- `page.tsx` (310) — metadata:11, dynamic:15, RecoveredOrdersPage:96
+- `page.tsx` (71) — metadata:9, dynamic:13, RecoveredOrdersPage:20
 
 ## app/zangochap-manager/orders/reprogramming/
 
@@ -774,11 +780,13 @@
 
 ## modules/delivery-planning/components/
 
-- `PlanningClient.tsx` (342) [client] — PlanningActions:34, PlanningClient:40
+- `PlanningClient.tsx` (279) [client] — PlanningActions:21, PlanningClient:43
+- `PlanningDialogs.tsx` (305) [client] — formatRange:17, DayDialog:55, CommuneDialog:105, RiderDrawer:163, Switch:302
 
 ## modules/delivery-planning/helpers/
 
 - `load.ts` (11) — loadDeliveryPlanning:7
+- `week.ts` (85) — PlanningRider:11, COMMUNE_NAMES:20, BASE_PLANNING:21, DayState:24, isTeam:26, absenceOn:28, isPresent:31, dayState:35, assignedTo:43, uncoveredCommunes:50, removeAbsenceDay:67, samePlanning:78
 
 ## modules/delivery-planning/types/
 
@@ -879,7 +887,8 @@
 
 ## modules/orders/
 
-- `recovery-stats.server.ts` (164) — RecoveryDateBasis:8, RecoveryState:9, RecoveryFilters:11, RecoveryRow:27, RecoveryTotal:45, loadRecoveries:61
+- `recovery-stats.server.ts` (181) — RecoveryDateBasis:8, RecoveryState:9, RecoveryFilters:11, RecoveryRow:27, RecoveryTotal:51, RECOVERY_LIMIT:54, loadRecoveries:70
+- `recovery-view.ts` (82) — RecoveryOutcome:8, RecoveryTab:9, outcomeOf:11, RECOVERY_TABS:18, statusLabel:27, RecoveryViewFilters:30, recovererKey:32, orderCommercialKey:33, matchesRecovery:38, CommercialScore:50, scoreCommercials:53, recoveryPeriods:69
 - `recovery.ts` (171) — RECOVERY_SOURCE_STATUSES:6, RELAUNCH_STATUSES:12, RECOVERED_STATUSES:15, RECOVERY_ROLES:18, RECOVERY_MANAGE_ROLES:21, canManageRecovery:23, RECOVERY_NOTE_MAX:27, lastReturnDate:46, RecoveryEligibilityOrder:56, isRecoveryEligible:68, canRecordRecovery:75, isRecovered:79, RelaunchOrder:83, RelaunchPlan:95, relaunchPlan:97, reprogrammedRefs:121, RELAUNCH_ENTRY:130, currentCycleHistory:144, currentCycleHistory:145, currentCycleHistory:146, relaunchedAt:152, relaunchType:159, recoveredAmount:168
 - `satisfaction-stats.server.ts` (133) — SatisfactionStatsFilters:13, SATISFACTION_REVIEWS_LIMIT:22, satisfactionRange:33, loadSatisfactionReviews:44, loadSatisfactionFilterOptions:126
 - `satisfaction-stats.ts` (133) — SATISFACTION_MIN_REVIEWS_DEFAULT:5, SATISFACTION_RANKING_SIZE:8, SatisfactionDateBasis:10, SatisfactionReview:12, ProductSatisfactionStat:33, AuthorSatisfactionStat:45, satisfactionRate:55, productKeyOf:60, aggregateByProduct:64, rankProducts:87, aggregateByAuthor:99, buildSatisfactionCsv:121
@@ -924,11 +933,15 @@
 
 - `NonPackedItem.tsx` (156) [client] — NonPackedItem:41
 - `NonPackedModal.tsx` (333) [client] — NonPackedModal:182
-- `RecoveryModal.tsx` (218) [client] — RecoveryModal:37
+- `RecoveryModal.tsx` (262) [client] — RecoveryModalActions:24, RecoveryModal:48
 - `RecoveryRowActions.tsx` (63) [client] — RecoveryRowActions:21
 - `ReminderMotif.tsx` (107) [client] — ReminderMotif:79
 - `SatisfactionModal.tsx` (217) [client] — SatisfactionModal:21
 - `WhatsAppSendModal.tsx` (135) [client] — WhatsAppSendModal:15
+
+## modules/orders/components/recovered/
+
+- `RecoveredOrdersClient.tsx` (334) [client] — RecoveredInitial:25, RecoveredOrdersClient:39
 
 ## modules/orders/helpers/
 
