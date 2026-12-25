@@ -190,8 +190,8 @@ export async function toggleCommercialContacted(orderId: string, value: boolean)
   return actions.toggleCommercialContacted(orderId, value);
 }
 
-export async function getSidebarCounts(userId?: string) {
-  return actions.getSidebarCounts(userId);
+export async function getSidebarCounts() {
+  return actions.getSidebarCounts();
 }
 
 export async function getDashboardStats() {

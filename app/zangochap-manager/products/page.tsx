@@ -70,7 +70,7 @@ export default async function ProductsPage({ searchParams }: PageProps) {
   const products = await prisma.product.findMany({
     where,
     orderBy: { createdAt: "desc" },
-    include: { variants: true, images: true, createdBy: true, category: true, subCategory: true, supplier: true },
+    include: { variants: true, images: true, createdBy: { select: { id: true, name: true } }, category: true, subCategory: true, supplier: true },
     take: limit,
     skip: skip,
   });

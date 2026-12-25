@@ -1,3 +1,4 @@
+import { requirePageRole } from "@/lib/page-access";
 import React from "react";
 import prisma from "@/lib/prisma";
 import Topbar from "@/components/Topbar";
@@ -13,6 +14,7 @@ interface PageProps {
 }
 
 export default async function InventoryPage({ searchParams }: PageProps) {
+  await requirePageRole(["admin", "stock", "commercial", "packing", "collection"]);
   const params = await searchParams;
   const page = parseInt(params.page || "1");
   const limit = 50;

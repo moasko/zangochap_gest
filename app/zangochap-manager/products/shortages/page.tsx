@@ -1,3 +1,4 @@
+import { requirePageRole, ORDER_STAFF_ROLES } from "@/lib/page-access";
 import React from "react";
 import prisma from "@/lib/prisma";
 import Topbar from "@/components/Topbar";
@@ -8,6 +9,7 @@ import ShortagesClient from "@/modules/products/components/ShortagesClient";
 export const dynamic = "force-dynamic";
 
 export default async function ShortagesPage() {
+  await requirePageRole(ORDER_STAFF_ROLES);
   const products = await prisma.product.findMany({
     where: { stock: 0 },
     include: { 

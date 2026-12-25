@@ -6,14 +6,13 @@ import { OrderStatus, type Prisma } from "@prisma/client";
 import {
   emptySidebarCounts,
   getSidebarCountsForUser,
-  type SidebarCountsUser,
 } from "@/modules/orders/actions/sidebar-counts";
 import { shouldShowInCollectionQueue } from "@/modules/logistics/collection/helpers";
 
 // ============ SIDEBAR COUNTS ============
-export async function getSidebarCounts(user?: SidebarCountsUser | string) {
+export async function getSidebarCounts() {
   try {
-    return getSidebarCountsForUser(typeof user === "string" ? { id: user } : user);
+    return await getSidebarCountsForUser(await ensureAuth());
   } catch {
     return emptySidebarCounts;
   }

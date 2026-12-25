@@ -23,6 +23,7 @@
  * ╚══════════════════════════════════════════════════════════╝
  */
 
+import { ensureAuth } from "@/lib/auth";
 import * as orderActions from "./order-actions";
 import * as statusActions from "./status-actions";
 import * as deliveryActions from "./delivery-actions";
@@ -33,9 +34,11 @@ import * as helpers from "../helpers";
 
 // ── Helpers (async wrappers for server-action compat) ──
 export async function generateUniqueRef(commune?: string, typePrefix?: string) {
+  await ensureAuth();
   return helpers.generateUniqueRef(commune, typePrefix);
 }
 export async function getOrCreateDefaultWarehouse() {
+  await ensureAuth(["admin", "stock"]);
   return helpers.getOrCreateDefaultWarehouse();
 }
 
@@ -76,7 +79,7 @@ export async function getDeliverySettlementDashboard(from?: string, to?: string,
 export async function toggleCommercialContacted(orderId: string, value: boolean) { return settlementActions.toggleCommercialContacted(orderId, value); }
 
 // ── Analytics & Dashboard ──
-export async function getSidebarCounts(userId?: string) { return analyticsActions.getSidebarCounts(userId); }
+export async function getSidebarCounts() { return analyticsActions.getSidebarCounts(); }
 export async function getDashboardStats() { return analyticsActions.getDashboardStats(); }
 export async function getPerformanceStats(dateFrom?: string, dateTo?: string) { return analyticsActions.getPerformanceStats(dateFrom, dateTo); }
 export async function getUserPerformanceDetails(userId: string, role: string, dateFrom?: string, dateTo?: string) { return analyticsActions.getUserPerformanceDetails(userId, role, dateFrom, dateTo); }

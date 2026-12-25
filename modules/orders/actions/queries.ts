@@ -96,7 +96,7 @@ export async function getOrdersListData(params: OrdersQueryParams, user: Session
     prisma.order.findMany({
       where,
       orderBy: { createdAt: "desc" },
-      include: { items: true, commercial: true },
+      include: { items: true },
       take: ORDERS_PAGE_SIZE,
       skip,
     }),
@@ -149,10 +149,10 @@ export async function getOrdersListData(params: OrdersQueryParams, user: Session
 
 export async function getOrdersStaffData() {
   const session = await getSession();
-  const where: Prisma.UserWhereInput = {};
-  if (!session || session.role !== "developer") {
-    where.role = { not: "DEVELOPER" };
-  }
+  // Personnel uniquement : les comptes clients de la boutique n'ont rien a faire ici.
+  const where: Prisma.UserWhereInput = {
+    role: { notIn: session?.role === "developer" ? ["CUSTOMER"] : ["CUSTOMER", "DEVELOPER"] },
+  };
 
   const staffUsers = await prisma.user.findMany({
     where,

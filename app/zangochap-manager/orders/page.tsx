@@ -1,3 +1,4 @@
+import { requirePageRole, ORDER_STAFF_ROLES } from "@/lib/page-access";
 import React from "react";
 import Topbar from "@/components/Topbar";
 import { getSession } from "@/modules/auth/actions";
@@ -20,6 +21,7 @@ interface PageProps {
 }
 
 export default async function OrdersPage({ searchParams }: PageProps) {
+  await requirePageRole(ORDER_STAFF_ROLES);
   const user = await getSession();
   const params = await searchParams;
 
