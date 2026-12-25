@@ -4,13 +4,17 @@ import { getSession } from "@/modules/auth/actions";
 
 export const dynamic = 'force-dynamic';
 
-export async function GET() {
+export async function GET(request: Request) {
   try {
     const user = await getSession();
     if (!user) return NextResponse.json({ error: "Non authentifié" }, { status: 401 });
     assertPackingAccess(user);
+    const params = new URL(request.url).searchParams;
 
-    const orders = await getPackingOrders();
+    const orders = await getPackingOrders({
+      from: params.get("from") || undefined,
+      to: params.get("to") || undefined,
+    });
     const products = await getPackingProducts(orders);
 
     return NextResponse.json(JSON.parse(JSON.stringify({ orders, products })));

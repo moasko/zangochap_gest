@@ -47,27 +47,18 @@ export async function generateUniqueRef(commune?: string, typePrefix?: string, d
 
   // Keep the numeric part unique globally, including older refs that were
   // generated before this counter format existed.
-  const existingRefs = await database.order.findMany({
-    select: { ref: true },
-  });
-
-  const usedSequences = new Set<number>();
-  for (const o of existingRefs) {
-    if (!o.ref) continue;
-
-    const match = o.ref.match(/(\d+)$/);
-    if (match) {
-      const num = parseInt(match[1], 10);
-      if (Number.isSafeInteger(num) && num > 0) {
-        usedSequences.add(num);
-      }
-    }
-  }
+  // La base cherche elle-meme les premiers numeros libres, au lieu d'envoyer toutes les references.
+  const free = await database.$queryRaw<{ sequence: string }[]>`
+    WITH used AS (
+      SELECT DISTINCT substring(ref from '([0-9]+)$')::numeric AS n FROM "Order" WHERE ref ~ '[0-9]$'
+    )
+    SELECT (u.n + 1)::text AS sequence
+    FROM (SELECT 0::numeric AS n UNION SELECT n FROM used) u
+    WHERE NOT EXISTS (SELECT 1 FROM used x WHERE x.n = u.n + 1)
+    ORDER BY u.n LIMIT 1`;
 
   // Keep refs readable: prefix + zero-padded counter, then keep counting after 99999.
-  for (let sequence = 1; sequence <= Number.MAX_SAFE_INTEGER; sequence++) {
-    if (usedSequences.has(sequence)) continue;
-
+  for (let sequence = Number(free[0]?.sequence ?? 1); sequence <= Number.MAX_SAFE_INTEGER; sequence++) {
     const sequenceStr = sequence.toString().padStart(suffixMinLength, '0');
     const candidate = `${basePrefix}${sequenceStr}`;
     const existing = await database.order.findUnique({ where: { ref: candidate }, select: { id: true } });

@@ -23,31 +23,4 @@ export type ChangelogEntry = {
  * prochaine visite (une seule fois par personne, suivi en localStorage).
  * L'entrée la plus récente en PREMIER.
  */
-export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
-  {
-    id: "2026-07-notes-rappels",
-    date: "2026-07-18",
-    title: "Notes & Rappels",
-    subtitle: "Nouvel outil pour le call center",
-    roles: ["admin", "commercial", "developer"],
-    highlights: [
-      {
-        title: "Bloc-notes personnel",
-        description: "Note tes suivis clients en 2 secondes depuis n'importe quelle page, via l'icône 📝 dans la barre du haut.",
-      },
-      {
-        title: "Rappels avec alarme",
-        description: "Programme un rappel (ex: rappeler un client à 14h) : à l'heure dite, une alerte plein écran s'affiche avec une sonnerie forte.",
-      },
-      {
-        title: "Lié à la page en cours",
-        description: "Coche « Lier à cette page » pour retrouver la commande ou la fiche client d'un clic depuis la note.",
-      },
-      {
-        title: "Snooze & priorités",
-        description: "Reporte un rappel (+30 min, +1 h, demain 9h), classe par priorité Normal / Important / Urgent, épingle l'essentiel.",
-      },
-    ],
-    action: { label: "Essayer maintenant", event: "zango:open-notes" },
-  },
-];
+export const CHANGELOG_ENTRIES: ChangelogEntry[] = [];

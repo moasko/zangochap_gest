@@ -655,6 +655,11 @@ model Order {
   @@index([lastDeliveryAttemptRiderId])
   @@index([createdAt])
   @@index([depositVerificationStatus])
+  @@index([deliverymanId])
+  @@index([settlementId])
+  @@index([deliveryDate])
+  @@index([confirmedAt])
+  @@index([updatedAt])
 }
 
 model OrderItem {
@@ -773,6 +778,8 @@ model CollectionRecord {
   by        String
   byName    String
   createdAt DateTime @default(now())
+
+  @@index([orderId])
 }
 
 model PromoCode {

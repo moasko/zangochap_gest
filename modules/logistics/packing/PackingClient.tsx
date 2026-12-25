@@ -42,19 +42,28 @@ function toLocalDateInputValue(date = new Date()) {
 /**
  * Hook pour la gestion du polling stabilisé
  */
-function usePackingPolling(initialOrders: PackingOrder[], initialProducts: ProductWithVariants[], savingCount: number) {
+function usePackingPolling(initialOrders: PackingOrder[], initialProducts: ProductWithVariants[], savingCount: number, dateFrom: string, dateTo: string) {
   const [orders, setOrders] = useState<PackingOrder[]>(initialOrders);
   const [products, setProducts] = useState<ProductWithVariants[]>(initialProducts);
+  const [isLoadingRange, setIsLoadingRange] = useState(false);
   const savingCountRef = useRef(savingCount);
+  const pollRef = useRef<() => void>(() => {});
+  const rangeRef = useRef({ dateFrom, dateTo });
+  rangeRef.current = { dateFrom, dateTo };
 
   useEffect(() => {
     savingCountRef.current = savingCount;
   }, [savingCount]);
 
   useEffect(() => {
-    if (savingCountRef.current === 0) {
+    if (savingCountRef.current !== 0) return;
+    // La page ne fournit que la journee en cours : ne pas remplacer une autre periode affichee.
+    const today = toLocalDateInputValue();
+    if (rangeRef.current.dateFrom === today && rangeRef.current.dateTo === today) {
       setOrders(initialOrders);
       setProducts(initialProducts);
+    } else {
+      pollRef.current();
     }
   }, [initialOrders, initialProducts]);
 
@@ -65,8 +74,10 @@ function usePackingPolling(initialOrders: PackingOrder[], initialProducts: Produ
       try {
         // Ne pas rafraîchir si on est en train de sauvegarder
         if (savingCountRef.current > 0) return;
+        // Onglet masque : rien a afficher, la mise a jour se fait au retour.
+        if (document.visibilityState === 'hidden') return;
 
-        const res = await fetch('/api/orders/packing', {
+        const res = await fetch(`/api/orders/packing?${new URLSearchParams({ from: dateFrom, to: dateTo })}`, {
           cache: 'no-store',
           signal: controller.signal,
         });
@@ -81,29 +92,41 @@ function usePackingPolling(initialOrders: PackingOrder[], initialProducts: Produ
         }
       } catch (e: unknown) {
         if (e instanceof Error && e.name === 'AbortError') return;
+      } finally {
+        if (!controller.signal.aborted) setIsLoadingRange(false);
       }
     };
+    const handleVisible = () => { if (document.visibilityState === 'visible') void poll(); };
 
-    poll();
-    const interval = setInterval(poll, 20000);
+    pollRef.current = () => { void poll(); };
+    setIsLoadingRange(true);
+    void poll();
+    // « Toutes les dates » charge des milliers de commandes : une fois par minute suffit.
+    const interval = setInterval(poll, dateFrom || dateTo ? 20000 : 60000);
+    document.addEventListener('visibilitychange', handleVisible);
     return () => {
       clearInterval(interval);
+      document.removeEventListener('visibilitychange', handleVisible);
       controller.abort();
     };
-  }, []);
+  }, [dateFrom, dateTo]);
 
-  return { orders, setOrders, products };
+  return { orders, setOrders, products, isLoadingRange };
 }
 
 /**
  * Hook pour la gestion des filtres et du tri performant
  */
-function usePackingFilters(orders: PackingOrder[], products: ProductWithVariants[], searchParams: URLSearchParams) {
-  const [filter, setFilter] = useState(searchParams.get('status') || 'CONFIRMED');
-  const [search, setSearch] = useState('');
+function usePackingDates() {
   const today = toLocalDateInputValue();
   const [dateFrom, setDateFrom] = useState(today);
   const [dateTo, setDateTo] = useState(today);
+  return { dateFrom, setDateFrom, dateTo, setDateTo };
+}
+
+function usePackingFilters(orders: PackingOrder[], products: ProductWithVariants[], searchParams: URLSearchParams, dateFrom: string, dateTo: string) {
+  const [filter, setFilter] = useState(searchParams.get('status') || 'CONFIRMED');
+  const [search, setSearch] = useState('');
   const [warehouseFilter, setWarehouseFilter] = useState('all');
   const [datePreset, setDatePreset] = useState<DatePreset>('today');
 
@@ -178,8 +201,6 @@ function usePackingFilters(orders: PackingOrder[], products: ProductWithVariants
   return {
     filter, setFilter,
     search, setSearch,
-    dateFrom, setDateFrom,
-    dateTo, setDateTo,
     warehouseFilter, setWarehouseFilter,
     datePreset, setDatePreset,
     filtered
@@ -203,10 +224,14 @@ export default function PackingClient({ initialOrders, products: initialProducts
   const [isPending, startTransition] = useTransition();
 
   // --- CUSTOM HOOKS ---
-  const { orders, setOrders, products } = usePackingPolling(initialOrders, initialProducts, savingChecks.size);
+  const { dateFrom, setDateFrom, dateTo, setDateTo } = usePackingDates();
+  const { orders, setOrders, products, isLoadingRange } = usePackingPolling(initialOrders, initialProducts, savingChecks.size, dateFrom, dateTo);
   const {
-    filter, setFilter, search, setSearch, dateFrom, setDateFrom, dateTo, setDateTo, warehouseFilter, setWarehouseFilter, datePreset, setDatePreset, filtered
-  } = usePackingFilters(orders, products, searchParams);
+    filter, setFilter, search, setSearch, warehouseFilter, setWarehouseFilter, datePreset, setDatePreset, filtered
+  } = usePackingFilters(orders, products, searchParams, dateFrom, dateTo);
+
+  // Une selection faite sur une autre periode n'est plus chargee : on la vide avec la periode.
+  useEffect(() => { setSelectedIds(new Set()); }, [dateFrom, dateTo]);
 
   // Security for Hydration
   useEffect(() => { setMounted(true); }, []);
@@ -229,8 +254,10 @@ export default function PackingClient({ initialOrders, products: initialProducts
         });
       });
     });
+    // Un entrepot deja choisi reste dans la liste meme sans commande sur la periode.
+    if (warehouseFilter !== 'all') set.add(warehouseFilter);
     return Array.from(set).sort();
-  }, [products]);
+  }, [products, warehouseFilter]);
 
   // --- HANDLERS (useCallback to avoid prop drill re-renders) ---
   const toggleSelect = useCallback((id: string) => {
@@ -495,7 +522,7 @@ export default function PackingClient({ initialOrders, products: initialProducts
             <div className="packing-mobile-title-copy">
               <h1>Emballage</h1>
             </div>
-            <div className="packing-mobile-count" aria-label={`${filtered.length} commandes affichées`}>{filtered.length}</div>
+            <div className="packing-mobile-count" aria-label={`${filtered.length} commandes affichées`}>{isLoadingRange ? '…' : filtered.length}</div>
           </div>
 
           <div className="mobile-search-bar packing-search">
@@ -558,7 +585,7 @@ export default function PackingClient({ initialOrders, products: initialProducts
             {filtered.length === 0 ? (
               <motion.div className="packing-mobile-empty" initial={{ opacity: 0 }} animate={{ opacity: 1 }} style={{ padding: '40px 0', textAlign: 'center' }}>
                 <Package size={48} style={{ margin: '0 auto 12px', opacity: 0.2 }} />
-                <p style={{ color: '#8E8E93', fontSize: 14 }}>Aucune commande</p>
+                <p style={{ color: '#8E8E93', fontSize: 14 }}>{isLoadingRange ? 'Chargement…' : 'Aucune commande'}</p>
               </motion.div>
             ) : (
               filtered.map((o, idx) => (
@@ -714,7 +741,7 @@ export default function PackingClient({ initialOrders, products: initialProducts
       </div>
 
       <TableCard
-        title={`${filtered.length} commande(s)`}
+        title={isLoadingRange ? 'Chargement…' : `${filtered.length} commande(s)`}
         actions={selectedIds.size > 0 && (
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
             <span className="cell-muted">{selectedIds.size} sélectionnée(s)</span>

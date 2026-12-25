@@ -59,15 +59,26 @@ export async function GET(req: NextRequest) {
   const isVerificationByCreationDate = type === 'created';
   const deliveredItemsFilter = isVerificationByCreationDate ? undefined : { isDelivered: true };
 
-  const orders = await prisma.order.findMany({
-    where: {
-      status: { notIn: ['CANCELLED', 'PENDING', 'TO_PROCESS', 'REPRO_DISPO'] },
-      deletedAt: null,
-      items: {
-        some: deliveredItemsFilter || {},
-      },
-      ...dateFilter
+  const where: Prisma.OrderWhereInput = {
+    status: { notIn: ['CANCELLED', 'PENDING', 'TO_PROCESS', 'REPRO_DISPO'] },
+    deletedAt: null,
+    items: {
+      some: deliveredItemsFilter || {},
     },
+    ...dateFilter
+  };
+
+  // Empreinte de la liste : l'ecran de verification interroge toutes les 3 s et ne recoit
+  // la liste complete que si une commande a change. Calculee avant la lecture : au pire,
+  // un changement simultane provoque un envoi de plus, jamais un oubli.
+  const state = await prisma.order.aggregate({ where, _count: { _all: true }, _max: { updatedAt: true } });
+  const version = `${state._count._all}-${state._max.updatedAt?.getTime() ?? 0}`;
+  if (req.nextUrl.searchParams.get('version') === version) {
+    return new NextResponse(null, { status: 204 });
+  }
+
+  const orders = await prisma.order.findMany({
+    where,
     include: { 
       items: {
         ...(deliveredItemsFilter ? { where: deliveredItemsFilter } : {}),
@@ -92,5 +103,5 @@ export async function GET(req: NextRequest) {
     ],
   });
 
-  return NextResponse.json(orders);
+  return NextResponse.json(orders, { headers: { "x-list-version": version } });
 }

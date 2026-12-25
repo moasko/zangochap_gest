@@ -76,7 +76,8 @@ export default function NonPackedClient({
           withAlternatives: initialAlternatives,
         }
       : undefined,
-    refetchInterval: 10_000,
+    // « Tout » relit tout l'historique des rappels : une fois par minute suffit.
+    refetchInterval: periodFilter === "all" ? 60_000 : 10_000,
     staleTime: 0,
   });
 
