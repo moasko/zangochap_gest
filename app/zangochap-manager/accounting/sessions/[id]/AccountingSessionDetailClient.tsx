@@ -613,7 +613,9 @@ function RiderCard({ rider, amount, onAmountChange, onValidate, onCancelValidati
             const adjusted = order.collectedAmount !== order.expectedAmount;
             return (
               <div key={order.id} className="flex items-center justify-between gap-2 rounded-md border border-[var(--line)] bg-[var(--cream)] px-2 py-1.5 text-[11px]">
-                <span className="truncate font-bold text-[var(--brown-soft)]">{order.ref || order.id.slice(0, 8)} · {order.customerName}</span>
+                <span className="truncate font-bold text-[var(--brown-soft)]">{order.ref || order.id.slice(0, 8)} · {order.customerName}
+                  {order.plannedOtherDay && <span className="font-semibold"> · prévue le {new Date(order.deliveryDate).toLocaleDateString("fr-FR", { day: "2-digit", month: "2-digit" })}</span>}
+                </span>
                 <span className="shrink-0 font-black text-[var(--ink)]" title={adjusted ? `Theorique ${formatPrice(order.expectedAmount)}` : undefined}>
                   {formatPrice(order.collectedAmount)}
                   {adjusted && <span className="ml-0.5 text-[var(--red)]">*</span>}

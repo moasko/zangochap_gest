@@ -5,6 +5,7 @@
 import { revalidatePath } from "next/cache";
 import prisma from "@/lib/prisma";
 import { ensureAuth } from "@/lib/auth";
+import { deliveriesOfAccountingDay } from "./delivery-day";
 
 type AccountingType = "INCOME" | "EXPENSE" | "CORRECTION";
 type AccountingSource = "DELIVERY" | "CUSTOMER" | "MANUAL" | "OTHER";
@@ -375,20 +376,12 @@ function orderCollectedAmount(order: any) {
 }
 
 async function getSessionRiderSummaries(session: any) {
-  // Rattachement d'une commande a un jour comptable, par ordre de fiabilite :
-  // deliveryDate, sinon lastDeliveryAttemptAt (pose a la cloture de livraison,
-  // stable), sinon updatedAt (legacy uniquement). updatedAt en premier recours
-  // faisait MIGRER une commande deja validee vers la session du jour d'une
-  // simple modification => risque de double comptage.
+  // Rattachement d'une livraison a un jour comptable : voir ./delivery-day.
   const orders = await db.order.findMany({
     where: {
       deletedAt: null,
       status: { in: ["DELIVERED", "PARTIALLY_DELIVERED"] },
-      OR: [
-        { deliveryDate: { gte: session.date, lte: endOfLocalDay(session.date) } },
-        { deliveryDate: null, lastDeliveryAttemptAt: { gte: session.date, lte: endOfLocalDay(session.date) } },
-        { deliveryDate: null, lastDeliveryAttemptAt: null, updatedAt: { gte: session.date, lte: endOfLocalDay(session.date) } },
-      ],
+      ...deliveriesOfAccountingDay(session.date),
     },
     select: {
       id: true,
@@ -402,6 +395,7 @@ async function getSessionRiderSummaries(session: any) {
       deliverymanId: true,
       deliverymanName: true,
       deliveryDate: true,
+      deliveredAt: true,
       updatedAt: true,
     },
     orderBy: [{ deliverymanName: "asc" }, { deliveryDate: "asc" }],
@@ -424,7 +418,9 @@ async function getSessionRiderSummaries(session: any) {
     group.ordersCount += 1;
     group.expectedAmount += theoreticalAmount;
     group.collectedAmount += collectedAmount;
-    group.orders.push({ ...order, expectedAmount: theoreticalAmount, collectedAmount });
+    // Livraison validee un autre jour que prevu : signalee au comptable.
+    const plannedOtherDay = Boolean(order.deliveryDate) && startOfLocalDay(order.deliveryDate).getTime() !== startOfLocalDay(session.date).getTime();
+    group.orders.push({ ...order, expectedAmount: theoreticalAmount, collectedAmount, plannedOtherDay });
     groups.set(riderId, group);
   });
 
