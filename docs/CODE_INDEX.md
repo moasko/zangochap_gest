@@ -4,7 +4,7 @@
 > Format : `fichier` (lignes) [server|client] — symboles exportés `nom:ligne`. Les lignes sont indicatives : confirmer avec Grep avant édition.
 > Gros fichiers (≥ 1500 lignes) : plan interne (**composant**, handler, «SECTION JSX») ; lire uniquement la plage utile (Read offset/limit).
 > CSS, SQL, JSON, Markdown, `public/`, `scratch/` exclus. Contexte métier : `docs/PROJECT_MAP.md`.
-464 fichiers de code, 90096 lignes.
+469 fichiers de code, 90410 lignes.
 
 
 ## ./
@@ -14,7 +14,7 @@
 - `instrumentation-node.ts` (29)
 - `instrumentation.ts` (10) — register:5
 - `middleware.ts` (11) — middleware:4, config:8
-- `next.config.ts` (48)
+- `next.config.ts` (55)
 - `postcss.config.mjs` (8)
 - `prisma.config.ts` (13)
 - `proxy.ts` (9) — proxy:4, config:8
@@ -25,7 +25,7 @@
 - `layout.tsx` (148) — metadata:17, viewport:73, RootLayout:87
 - `page.tsx` (167) — dynamic:22, generateMetadata:24, HomePage:89
 - `robots.ts` (25) — robots:4
-- `sitemap.ts` (81) — dynamic:5, sitemap:7
+- `sitemap.ts` (91) — dynamic:5, sitemap:7
 
 ## app/api/admin/delivery-proof/[key]/
 
@@ -288,6 +288,10 @@
 
 - `page.tsx` (6) — LoginPage:3
 
+## app/politique-confidentialite/
+
+- `page.tsx` (85) — metadata:7, PrivacyPolicyPage:13
+
 ## app/product/[id]/
 
 - `ProductDetailClient.tsx` (302) [client] — ProductDetailClient:15
@@ -304,6 +308,10 @@
 
 - `ShopClient.tsx` (290) [client] — ShopClient:19
 - `page.tsx` (120) — dynamic:17, metadata:19, ShopPage:52
+
+## app/suppression-compte/
+
+- `page.tsx` (78) — metadata:7, AccountDeletionPage:27
 
 ## app/zangochap-manager/
 
@@ -324,7 +332,7 @@
 
 ## app/zangochap-manager/accounting/sessions/[id]/
 
-- `AccountingSessionDetailClient.tsx` (916) [client] — AccountingSessionDetailClient:70
+- `AccountingSessionDetailClient.tsx` (918) [client] — AccountingSessionDetailClient:70
 - `page.tsx` (23) — dynamic:6, AccountingSessionPage:12
 
 ## app/zangochap-manager/accounting/sessions/by-date/[date]/
@@ -671,9 +679,10 @@
 
 ## components/public/
 
+- `LegalPage.tsx` (39) — LEGAL_CONTACT:6, LegalPage:15, LegalSection:28
 - `Navbar.tsx` (211) [client] — Navbar:9
 - `ProductCard.tsx` (142) [client] — ProductCard:13
-- `PublicLayout.tsx` (144) [client] — PublicLayout:18
+- `PublicLayout.tsx` (145) [client] — PublicLayout:18
 - `PublicPopup.tsx` (178) [client] — PublicPopup:8
 - `PublicPopupLoader.tsx` (31) [client] — PublicPopupLoader:7
 - `PublicVariantModal.tsx` (158) [client] — PublicVariantModal:19
@@ -716,7 +725,8 @@
 
 ## modules/accounting/
 
-- `actions.ts` (1275) [server] — getAccountingWorkspace:225, getAccountingSessionIdForDate:330, getAccountingSessionDetail:434, validateRiderAccountingEntry:497, cancelRiderValidation:585, validateAllRiders:629, closeAccountingSession:687, reopenAccountingSession:726, createAccountingCategory:750, updateAccountingCategory:782, deleteAccountingCategory:807, createAccountingOperation:833, updateAccountingOperation:920, deleteAccountingOperation:970, createAccountingReport:999, getAccountingBilan:1084, getAccountingReportOperations:1241
+- `actions.ts` (1271) [server] — getAccountingWorkspace:226, getAccountingSessionIdForDate:331, getAccountingSessionDetail:430, validateRiderAccountingEntry:493, cancelRiderValidation:581, validateAllRiders:625, closeAccountingSession:683, reopenAccountingSession:722, createAccountingCategory:746, updateAccountingCategory:778, deleteAccountingCategory:803, createAccountingOperation:829, updateAccountingOperation:916, deleteAccountingOperation:966, createAccountingReport:995, getAccountingBilan:1080, getAccountingReportOperations:1237
+- `delivery-day.ts` (46) — REAL_DELIVERY_DAY_FROM:11, deliveriesOfAccountingDay:20
 
 ## modules/app-referral/
 
@@ -1014,6 +1024,7 @@
 - `repair-stock.ts` (222)
 - `rider-demo.mjs` (91)
 - `test-access-security.mjs` (167)
+- `test-accounting-day.mjs` (50)
 - `test-delivery-dispatch.mjs` (502)
 - `test-exchange-reminder.mjs` (47)
 - `test-expedition-day.cjs` (27)

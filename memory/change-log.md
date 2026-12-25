@@ -1,5 +1,12 @@
 # Journal de mémoire IA
 
+## 2026-12-25 — Caisse : les livraisons comptent le jour réel
+
+- Décision du propriétaire : l'argent compte le jour où la livraison est validée (`deliveredAt`), plus le jour prévu (`deliveryDate`). Règle dans `modules/accounting/delivery-day.ts`, test `scripts/test-accounting-day.mjs`.
+- Bascule au lundi 28/12/2026 : les livraisons validées avant gardent le jour prévu, pour ne pas compter deux fois celles des sessions closes. Cette date doit rester postérieure à la mise en ligne.
+- Une livraison du dimanche compte le lundi (aucune session le dimanche).
+- Non traité : les livraisons déjà validées après la clôture de leur journée prévue.
+
 ## 2026-12-25 — Pages légales demandées par Google Play
 
 - Ajout de `/politique-confidentialite` et `/suppression-compte` (mise en page commune `components/public/LegalPage.tsx`), liens dans le pied de page et le sitemap.
