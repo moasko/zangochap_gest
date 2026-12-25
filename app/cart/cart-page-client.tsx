@@ -14,7 +14,7 @@ import { Commune } from "@/lib/types";
 const onlyDigits = (value: string) => value.replace(/\D/g, '');
 
 export default function CartPageClient({ communes = [], relayPoints = [] }: { communes?: Commune[]; relayPoints?: string[] }) {
-  const { cart, removeFromCart, clearCart } = useCart();
+  const { cart, removeFromCart, clearCart, updatePrices } = useCart();
   const { showToast } = useToast();
   const searchParams = useSearchParams();
   const [isPending, startTransition] = useTransition();
@@ -144,7 +144,9 @@ export default function CartPageClient({ communes = [], relayPoints = [] }: { co
 
 
   const selectedCommuneObj = communes.find(c => c.name === commune);
-  const deliveryFee = selectedCommuneObj ? selectedCommuneObj.deliveryFee : 0;
+  // Frais corriges par le serveur s'ils ont change depuis l'ouverture de la page.
+  const [updatedFee, setUpdatedFee] = useState<{ commune: string; amount: number } | null>(null);
+  const deliveryFee = updatedFee?.commune === commune ? updatedFee.amount : selectedCommuneObj?.deliveryFee ?? 0;
   const checkoutItems = directItem ? [directItem] : cart;
   const checkoutTotal = checkoutItems.reduce((sum, item) => sum + item.price * item.qty, 0);
   const grandTotal = Math.max(0, checkoutTotal + deliveryFee - discount.amount);
@@ -182,6 +184,18 @@ export default function CartPageClient({ communes = [], relayPoints = [] }: { co
 
         if (!res.success) {
           // Le vrai motif remonte du serveur (rupture, promo expiree, point relais...).
+          if ("quote" in res && res.quote) {
+            const { prices, deliveryFee: fee, discount: currentDiscount } = res.quote;
+            if (directItem) {
+              const price = prices[directItem.productId];
+              if (price !== undefined) setDirectItem({ ...directItem, price });
+            } else {
+              updatePrices(prices);
+            }
+            setUpdatedFee({ commune, amount: fee });
+            if (currentDiscount.code !== appliedPromo) setAppliedPromo(null);
+            setDiscount(currentDiscount);
+          }
           showToast(res.error, "error");
           return;
         }

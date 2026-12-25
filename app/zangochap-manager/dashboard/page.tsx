@@ -5,7 +5,7 @@ import CommercialDashboard from "./CommercialDashboard";
 import PackingDashboard from "./PackingDashboard";
 import CollectionDashboard from "./CollectionDashboard";
 import StockDashboard from "./StockDashboard";
-import { getSession } from "@/modules/auth/actions";
+import { getSession, logoutAction } from "@/modules/auth/actions";
 
 export const dynamic = "force-dynamic";
 
@@ -19,6 +19,15 @@ const GREETINGS: Record<string, string> = {
 
 export default async function DashboardPage() {
   const user = await getSession();
+  // Jeton encore valide mais compte supprime : sans ceci, le tableau de bord admin s'affichait.
+  if (!user) {
+    return (
+      <div className="content"><div className="empty">
+        <h4>Session terminée</h4>
+        <form action={logoutAction}><button type="submit" className="btn-orange">Se reconnecter</button></form>
+      </div></div>
+    );
+  }
   const firstName = user?.name?.split(' ')[0] || '';
   const subtitle = user?.role ? (GREETINGS[user.role] || 'bord') : 'bord';
 

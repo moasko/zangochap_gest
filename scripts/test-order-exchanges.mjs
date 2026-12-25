@@ -78,6 +78,8 @@ function load(path, extra = {}) {
   const scope = { exports: {}, Date, Error, console, require: name => {
     if (name in extra) return extra[name];
     if (name === "@/lib/prisma") return { __esModule: true, default: database };
+    if (name === "@/modules/products/availability") return { assertOrderLinesAvailable: async () => {}, ProductUnavailableError: class extends Error {} };
+    if (name === "./public-checkout") return { buildPublicOrder: async (input) => ({ ok: true, order: { ...input, source: "public", status: "TO_PROCESS" } }) };
     if (name === "@/lib/auth") return { ensureAuth };
     if (name === "@/modules/auth/actions") return { getSession: async () => session };
     if (name === "next/cache") return { revalidatePath: () => { if (failRevalidation) throw new Error("Private error detail"); } };

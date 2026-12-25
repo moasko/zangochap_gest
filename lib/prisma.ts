@@ -26,7 +26,9 @@ const prismaClientSingleton = () => {
 
   const adapter = new PrismaPg(pool);
 
-  return new PrismaClient({ adapter });
+  // Le mot de passe hache n'est jamais lu par defaut, meme avec `include: { commercial: true }`.
+  // Seule une verification de connexion le demande explicitement.
+  return new PrismaClient({ adapter, omit: { user: { password: true } } }) as unknown as PrismaClient;
 };
 
 declare global {

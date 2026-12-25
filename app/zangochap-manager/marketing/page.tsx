@@ -1,3 +1,4 @@
+import { requirePageRole } from "@/lib/page-access";
 import React from "react";
 import prisma from "@/lib/prisma";
 import Topbar from "@/components/Topbar";
@@ -9,6 +10,7 @@ import styles from "./marketing.module.css";
 export const dynamic = "force-dynamic";
 
 export default async function MarketingPage() {
+  await requirePageRole(["admin"]);
   const promos = await prisma.promoCode.findMany({
     orderBy: { createdAt: "desc" },
     include: { usages: true }

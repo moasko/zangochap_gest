@@ -4,7 +4,7 @@
 > Format : `fichier` (lignes) [server|client] — symboles exportés `nom:ligne`. Les lignes sont indicatives : confirmer avec Grep avant édition.
 > Gros fichiers (≥ 1500 lignes) : plan interne (**composant**, handler, «SECTION JSX») ; lire uniquement la plage utile (Read offset/limit).
 > CSS, SQL, JSON, Markdown, `public/`, `scratch/` exclus. Contexte métier : `docs/PROJECT_MAP.md`.
-459 fichiers de code, 89465 lignes.
+463 fichiers de code, 89960 lignes.
 
 
 ## ./
@@ -153,11 +153,11 @@
 
 ## app/api/orders/
 
-- `route.ts` (35) — dynamic:5, GET:7
+- `route.ts` (37) — dynamic:6, GET:8
 
 ## app/api/orders/non-packed/
 
-- `route.ts` (28) — dynamic:5, GET:9
+- `route.ts` (30) — dynamic:6, GET:10
 
 ## app/api/orders/packing/
 
@@ -165,7 +165,7 @@
 
 ## app/api/orders/to-process/
 
-- `route.ts` (18) — dynamic:5, GET:7
+- `route.ts` (20) — dynamic:6, GET:8
 
 ## app/api/personnel/documents/[id]/
 
@@ -253,7 +253,7 @@
 
 ## app/cart/
 
-- `cart-page-client.tsx` (454) [client] — CartPageClient:16
+- `cart-page-client.tsx` (468) [client] — CartPageClient:16
 - `page.tsx` (39) — dynamic:9, metadata:11, CartPage:27
 
 ## app/compte/
@@ -340,7 +340,7 @@
 ## app/zangochap-manager/admin/crm/
 
 - `crm-client.tsx` (606) [client] — CRMClient:66
-- `page.tsx` (49) — dynamic:6, CRMPage:8
+- `page.tsx` (51) — dynamic:7, CRMPage:9
 
 ## app/zangochap-manager/admin/delivery/
 
@@ -419,12 +419,12 @@
 ## app/zangochap-manager/admin/settings/categories/
 
 - `CategoriesClient.tsx` (239) [client] — CategoriesClient:26
-- `page.tsx` (18) — dynamic:6, CategoriesPage:8
+- `page.tsx` (20) — dynamic:7, CategoriesPage:9
 
 ## app/zangochap-manager/admin/settings/communes/
 
 - `CommunesClient.tsx` (103) [client] — CommunesClient:10
-- `page.tsx` (17) — dynamic:6, CommunesPage:8
+- `page.tsx` (19) — dynamic:7, CommunesPage:9
 
 ## app/zangochap-manager/admin/settings/gifts/
 
@@ -439,7 +439,7 @@
 ## app/zangochap-manager/admin/settings/suppliers/
 
 - `SuppliersClient.tsx` (102) [client] — SuppliersClient:9
-- `page.tsx` (17) — dynamic:6, SuppliersPage:8
+- `page.tsx` (19) — dynamic:7, SuppliersPage:9
 
 ## app/zangochap-manager/admin/settings/team/
 
@@ -495,7 +495,7 @@
 - `DashboardRecentOrders.tsx` (187) [client] — DashboardRecentOrders:12
 - `PackingDashboard.tsx` (99) — PackingDashboard:9
 - `StockDashboard.tsx` (86) — StockDashboard:8
-- `page.tsx` (56) — dynamic:10, DashboardPage:20
+- `page.tsx` (65) — dynamic:10, DashboardPage:20
 
 ## app/zangochap-manager/delivery/
 
@@ -515,7 +515,7 @@
 ## app/zangochap-manager/inventory/
 
 - `InventoryClient.tsx` (242) [client] — InventoryClient:16
-- `page.tsx` (53) — dynamic:6, InventoryPage:15
+- `page.tsx` (55) — dynamic:7, InventoryPage:16
 
 ## app/zangochap-manager/inventory/history/
 
@@ -550,16 +550,16 @@
 
 ## app/zangochap-manager/logistics/verification/print/
 
-- `page.tsx` (135) — dynamic:7, VerificationPrintPage:9
+- `page.tsx` (137) — dynamic:8, VerificationPrintPage:10
 
 ## app/zangochap-manager/logistics/warehouses/
 
 - `WarehouseClient.tsx` (423) [client] — WarehouseClient:24
-- `page.tsx` (11) — dynamic:4, WarehousesPage:6
+- `page.tsx` (13) — dynamic:5, WarehousesPage:7
 
 ## app/zangochap-manager/marketing/
 
-- `page.tsx` (123) — dynamic:9, MarketingPage:11
+- `page.tsx` (125) — dynamic:10, MarketingPage:12
 
 ## app/zangochap-manager/marketing/import/
 
@@ -572,7 +572,7 @@
 
 ## app/zangochap-manager/orders/
 
-- `page.tsx` (57) — dynamic:7, OrdersPage:22
+- `page.tsx` (59) — dynamic:8, OrdersPage:23
 
 ## app/zangochap-manager/orders/exchanges/
 
@@ -584,7 +584,7 @@
 
 ## app/zangochap-manager/orders/non-packed/
 
-- `page.tsx` (24) — dynamic:7, NonPackedOrdersPage:9
+- `page.tsx` (26) — dynamic:8, NonPackedOrdersPage:10
 
 ## app/zangochap-manager/orders/recovered/
 
@@ -597,7 +597,7 @@
 ## app/zangochap-manager/orders/to-process/
 
 - `ToProcessClient.tsx` (4) [client] — réexporte @/modules/orders/components/ToProcessClient
-- `page.tsx` (35) — dynamic:8, ToProcessOrdersPage:10
+- `page.tsx` (37) — dynamic:9, ToProcessOrdersPage:11
 
 ## app/zangochap-manager/orders/trash/
 
@@ -618,7 +618,7 @@
 
 ## app/zangochap-manager/products/shortages/
 
-- `page.tsx` (57) — dynamic:8, ShortagesPage:10
+- `page.tsx` (59) — dynamic:9, ShortagesPage:11
 
 ## app/zangochap-rider/
 
@@ -687,15 +687,17 @@
 
 ## lib/
 
-- `CartContext.tsx` (76) [client] — CartItem:5, CartProvider:26, useCart:71
+- `CartContext.tsx` (82) [client] — CartItem:5, CartProvider:27, useCart:77
 - `auth.ts` (31) — ensureAuth:9
 - `client-alerts.ts` (109) [client] — playRiderMessageSound:3, playReminderAlarmSound:36, showBrowserNotification:73, hasSeenRiderAlert:90, markRiderAlertSeen:100
 - `constants.ts` (148) — COMMUNES:2, DELIVERY_FEES:24, ROLE_LABELS:44, STATUS_LABELS:56, STATUS_CSS:75, CATEGORIES:93, formatPrice:102, accountingActionLabel:124, formatDate:128, formatDay:137, getInitials:145
 - `hooks.ts` (33) — useResponsiveMode:3, useIsMobile:30
 - `image-upload-helper.ts` (40) — processImageFile:1
 - `jwt-secret.ts` (35) — RIDER_APP_AUDIENCE:12, getJwtSecret:31
-- `prisma.ts` (41)
+- `page-access.ts` (22) — ORDER_STAFF_ROLES:5, hasRole:7, requirePageRole:17
+- `prisma.ts` (43)
 - `promo-engine.ts` (341) — CartItem:3, getBestAutomaticDiscount:10, validatePromoCode:179
+- `rate-limit.ts` (30) — isBlocked:13, recordFailure:17, clearFailures:27
 - `registry.tsx` (23) [client] — StyledJsxRegistry:7
 - `rider-alert-events.ts` (43) — RiderAlertEvent:18, subscribeToRiderAlerts:24, emitRiderAlert:31, canReceiveRiderAlert:35
 - `seo.ts` (269) — SITE_NAME:4, SITE_URL:5, SITE_DESCRIPTION:6, SITE_TAGLINE:8, SITE_LOCALE:9, SITE_CURRENCY:10, SITE_COUNTRY:11, SITE_PHONE:12, SITE_EMAIL:13, DEFAULT_OG_IMAGE:15, getAbsoluteUrl:17, getProductUrl:23, buildProductSeoDescription:27, parseSeoKeywords:42, isGoogleAnalyticsId:50, isFacebookPixelId:54, getOrganizationSchema:61, getWebSiteSchema:90, getBreadcrumbSchema:110, getProductSchema:126, getProductListSchema:245
@@ -719,8 +721,8 @@
 
 ## modules/auth/
 
-- `actions.ts` (328) [server] — loginAction:34, logoutAction:88, getSession:103, getAccounts:165, createAccount:189, updateAccount:253, deleteAccount:311
-- `customer-actions.ts` (71) [server] — registerCustomer:9, loginCustomer:42, logoutCustomer:66
+- `actions.ts` (345) [server] — loginAction:41, logoutAction:104, getSession:119, getAccounts:182, createAccount:206, updateAccount:270, deleteAccount:328
+- `customer-actions.ts` (87) [server] — registerCustomer:19, loginCustomer:54, logoutCustomer:82
 
 ## modules/automations/
 
@@ -785,7 +787,7 @@
 ## modules/logistics/
 
 - `actions.ts` (31) [server] — getCollectionRecords:10, markCollection:14, getItemsToCollect:24, toggleItemVerification:28
-- `warehouseActions.ts` (141) [server] — getWarehouses:8, getWarehouseStock:29, deleteWarehouse:45, createWarehouse:61, updateWarehouse:72, getVariantStockDetails:81, transferStock:88, adjustStock:116
+- `warehouseActions.ts` (145) [server] — getWarehouses:8, getWarehouseStock:30, deleteWarehouse:47, createWarehouse:64, updateWarehouse:76, getVariantStockDetails:86, transferStock:94, adjustStock:121
 - `warehouses.ts` (36) [server] — getWarehouses:5, getWarehouseStock:9, deleteWarehouse:13, createWarehouse:17, updateWarehouse:21, getVariantStockDetails:25, transferStock:29, adjustStock:33
 
 ## modules/logistics/collection/
@@ -871,15 +873,16 @@
 
 ## modules/orders/actions/
 
-- `actions.ts` (86) [server] — generateUniqueRef:35, getOrCreateDefaultWarehouse:38, getOrder:43, createOrder:44, createPublicOrder:45, deleteOrder:46, updateOrderDetails:47, addOrderHistoryEntry:48, duplicateOrder:49, reprogramOrder:50, takeToProcessOrder:51, reassignOrderLead:52, updateRoundRobinActiveCommercials:53, updateOrderStatus:56, reopenDeliveryOrder:57, markPartialDelivery:58, assignOrderToDeliveryman:61, bulkAssignOrders:62, autoAssignDeliveryOrders:63, getDeliveryDispatchPlan:64, applyDeliveryDispatchPlan:65, getDeliveryDispatchAudit:66, applyDeliveryDispatchCorrections:67, getPendingSettlements:70, getSettlementHistory:71, createSettlement:72, getSettlementStats:73, getRiderSettlementStats:74, getDeliverySettlementDashboard:75, toggleCommercialContacted:76, getSidebarCounts:79, getDashboardStats:80, getPerformanceStats:81, getUserPerformanceDetails:82, getStockHistory:85
-- `analytics-actions.ts` (692) [server] — getSidebarCounts:14, getDashboardStats:23, getPerformanceStats:335, getUserPerformanceDetails:525
+- `actions.ts` (89) [server] — generateUniqueRef:36, getOrCreateDefaultWarehouse:40, getOrder:46, createOrder:47, createPublicOrder:48, deleteOrder:49, updateOrderDetails:50, addOrderHistoryEntry:51, duplicateOrder:52, reprogramOrder:53, takeToProcessOrder:54, reassignOrderLead:55, updateRoundRobinActiveCommercials:56, updateOrderStatus:59, reopenDeliveryOrder:60, markPartialDelivery:61, assignOrderToDeliveryman:64, bulkAssignOrders:65, autoAssignDeliveryOrders:66, getDeliveryDispatchPlan:67, applyDeliveryDispatchPlan:68, getDeliveryDispatchAudit:69, applyDeliveryDispatchCorrections:70, getPendingSettlements:73, getSettlementHistory:74, createSettlement:75, getSettlementStats:76, getRiderSettlementStats:77, getDeliverySettlementDashboard:78, toggleCommercialContacted:79, getSidebarCounts:82, getDashboardStats:83, getPerformanceStats:84, getUserPerformanceDetails:85, getStockHistory:88
+- `analytics-actions.ts` (691) [server] — getSidebarCounts:13, getDashboardStats:22, getPerformanceStats:334, getUserPerformanceDetails:524
 - `auto-assign-on-confirm.ts` (77) — AutoAssignResult:12, autoAssignAtConfirmation:16
 - `delivery-actions.ts` (628) [server] — assignOrderToDeliveryman:106, bulkAssignOrders:167, DeliveryDispatchOptions:258, DeliveryDispatchApplyOptions:267, getDeliveryDispatchPlan:273, DeliveryDispatchAssignmentInput:365, applyDeliveryDispatchPlan:367, DeliveryDispatchAuditOptions:458, getDeliveryDispatchAudit:460, DeliveryDispatchCorrectionInput:523, applyDeliveryDispatchCorrections:531, autoAssignDeliveryOrders:617
 - `dispatch-context.ts` (105) — DISPATCH_HISTORY_DAYS:12, DISPATCH_PRESENCE_DAYS:13, DISPATCH_LOAD_STATUSES:15, parseDispatchDay:17, DispatchContext:26, loadDispatchContext:39
 - `exchange-actions.ts` (208) [server] — getExchangeRequests:37, requestOrderExchange:56, reviewOrderExchange:107
 - `index.ts` (212) [server] — getExchangeRequests:8, getExchangeRequestsForUi:9, reviewOrderExchange:16, reviewOrderExchangeForUi:18, getReprogrammingRequests:37, reviewOrderReprogramming:41, generateUniqueRef:47, getOrCreateDefaultWarehouse:51, getOrder:55, createOrder:59, createPublicOrder:63, deleteOrder:67, updateOrderDetails:71, addOrderHistoryEntry:75, duplicateOrder:79, duplicateOrderForUi:84, reprogramOrder:95, takeToProcessOrder:99, reassignOrderLead:103, updateRoundRobinActiveCommercials:107, updateOrderStatus:111, reopenDeliveryOrder:115, markPartialDelivery:119, assignOrderToDeliveryman:129, bulkAssignOrders:133, autoAssignDeliveryOrders:137, getDeliveryDispatchPlan:141, applyDeliveryDispatchPlan:145, getDeliveryDispatchAudit:152, applyDeliveryDispatchCorrections:156, getPendingSettlements:160, getSettlementHistory:164, createSettlement:168, getSettlementStats:177, getRiderSettlementStats:181, getDeliverySettlementDashboard:185, toggleCommercialContacted:189, getSidebarCounts:193, getDashboardStats:197, getPerformanceStats:201, getUserPerformanceDetails:205, getStockHistory:209
-- `order-actions.ts` (675) [server] — getOrder:60, createOrder:73, createPublicOrder:92, deleteOrder:107, updateOrderDetails:167, addOrderHistoryEntry:425, takeToProcessOrder:437, duplicateOrder:520, reprogramOrder:552, reassignOrderLead:594, updateRoundRobinActiveCommercials:632
+- `order-actions.ts` (676) [server] — getOrder:61, createOrder:74, createPublicOrder:95, deleteOrder:108, updateOrderDetails:168, addOrderHistoryEntry:426, takeToProcessOrder:438, duplicateOrder:521, reprogramOrder:553, reassignOrderLead:595, updateRoundRobinActiveCommercials:633
 - `order-creation-service.ts` (668) — OrderCreationInput:23, createOrderWithContext:71
+- `public-checkout.ts` (167) — PublicCheckoutInput:34, CheckoutQuote:60, PublicCheckoutResult:66, buildPublicOrder:70
 - `queries.ts` (446) — NonPackedOrdersPeriod:28, ORDERS_PAGE_SIZE:30, buildOrdersWhere:41, getOrdersListData:90, getOrdersStaffData:150, getToProcessOrders:168, getNonPackedOrdersData:274, getNewOrderPageData:352, getRoundRobinState:382, getNextRoundRobinCommercial:402
 - `recovery-actions.ts` (387) [server] — RecoveryInfo:36, RecoveryCommercial:47, RecoveryInput:49, getOrderRecovery:138, saveOrderRecovery:254, clearOrderRecovery:365
 - `reprogramming-actions.ts` (76) [server] — getReprogrammingRequests:25, requestOrderReprogramming:37, reviewOrderReprogramming:42
@@ -941,7 +944,7 @@
 
 ## modules/products/actions/
 
-- `actions.ts` (992) [server] — getProducts:33, getProductById:81, createProduct:104, updateProductVariants:258, getProductVariantsById:331, updateProductVariantsById:350, updateProductVariantStockLevels:433, updateProduct:561, bulkUpdateProductStockMode:829, deleteProduct:877, markProductSent:914, fixAllProductStocks:926, getStockMovements:947, getAutomaticDiscountAction:966, validatePromoCodeAction:979
+- `actions.ts` (995) [server] — getProducts:33, getProductById:82, createProduct:106, updateProductVariants:260, getProductVariantsById:333, updateProductVariantsById:352, updateProductVariantStockLevels:435, updateProduct:563, bulkUpdateProductStockMode:831, deleteProduct:879, markProductSent:916, fixAllProductStocks:928, getStockMovements:949, getAutomaticDiscountAction:969, validatePromoCodeAction:982
 - `index.ts` (65) [server] — getProducts:5, getProductById:9, createProduct:13, updateProductVariants:17, updateProduct:24, bulkUpdateProductStockMode:28, deleteProduct:32, markProductSent:36, fixAllProductStocks:40, getStockMovements:44, getAutomaticDiscountAction:48, validatePromoCodeAction:56
 
 ## modules/products/components/
@@ -979,7 +982,7 @@
 
 ## modules/settings/
 
-- `actions.ts` (120) [server] — getCategories:8, createCategory:18, updateCategory:26, deleteCategory:34, createSubCategory:41, updateSubCategory:49, deleteSubCategory:57, getSuppliers:64, createSupplier:71, updateSupplier:78, deleteSupplier:85, getCommunes:92, createCommune:98, updateCommune:106, deleteCommune:114
+- `actions.ts` (121) [server] — getCategories:8, createCategory:18, updateCategory:26, deleteCategory:34, createSubCategory:41, updateSubCategory:49, deleteSubCategory:57, getSuppliers:64, createSupplier:72, updateSupplier:79, deleteSupplier:86, getCommunes:93, createCommune:99, updateCommune:107, deleteCommune:115
 
 ## modules/whatsapp/
 
@@ -1006,15 +1009,16 @@
 - `import-wix.ts` (167)
 - `repair-stock.ts` (222)
 - `rider-demo.mjs` (91)
+- `test-access-security.mjs` (167)
 - `test-delivery-dispatch.mjs` (502)
 - `test-exchange-reminder.mjs` (47)
 - `test-expedition-day.cjs` (27)
-- `test-mobile-api.mjs` (123)
-- `test-order-exchanges.mjs` (445)
+- `test-mobile-api.mjs` (124)
+- `test-order-exchanges.mjs` (447)
 - `test-order-reprogramming.mjs` (3)
 - `test-recovery-relaunch.mjs` (186)
 - `test-rider-alerts.mjs` (63)
-- `test-rider-app.mjs` (169)
+- `test-rider-app.mjs` (170)
 - `test-rider-history.mjs` (54)
 - `test-rider-personnel.mjs` (162)
 - `test-rider-place.mjs` (35)

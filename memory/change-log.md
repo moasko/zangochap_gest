@@ -1,5 +1,14 @@
 # Journal de mémoire IA
 
+## 2026-12-25 — Sécurité des accès (points 1 à 3 de l'analyse)
+
+- Comptes clients exclus du back-office : refus à la connexion, dans `getSession` et dans `lib/staff-route-guard.ts` (un ancien jeton client est coupé). Compte supprimé avec jeton encore valide : le tableau de bord affiche « Session terminée ».
+- Mots de passe hachés jamais lus par défaut (`omit` global dans `lib/prisma.ts`) ; une connexion les demande explicitement. `commercial` retiré de la liste des commandes, `createdBy` réduit à id et nom. La liste du personnel n'inclut plus les comptes clients.
+- Entrepôts : session exigée partout ; créer, modifier, supprimer, transférer et ajuster réservés à admin et stock. `requirePageRole` (`lib/page-access.ts`) protège CRM, inventaire, marketing, ruptures, impression de vérification, entrepôts, paramètres et commandes, selon les accès du menu. `/api/orders`, `/to-process` et `/non-packed` contrôlent aussi le rôle.
+- Commande du site : `modules/orders/actions/public-checkout.ts` recalcule nom, prix, frais et remise depuis la base et ignore les autres champs. Si le total affiché diffère, la commande est refusée et le panier se met à jour. `createOrder` n'accepte plus `source: "public"`. API mobile inchangée.
+- Connexion du personnel : 8 échecs par compte et adresse, 60 par adresse, sur 15 minutes (`lib/rate-limit.ts`, en mémoire du processus : remis à zéro au redémarrage). La connexion client du site n'est pas limitée.
+- Vérifié : `node scripts/test-access-security.mjs` (base simulée) ; scripts mobile-api, order-exchanges et order-reprogramming réparés (module non simulé). À faire par le propriétaire après déploiement : changer les mots de passe des commerciaux, dont les hachages étaient exposés.
+
 ## 2026-12-19 — « Récupérer » relance la commande avec la même référence
 
 - Demande du propriétaire : une commande récupérée repart comme une nouvelle (collecte, emballage, livraison) en gardant sa référence et son contenu. Plan validé par lui avant le code. Aucun changement de schéma.

@@ -1,3 +1,4 @@
+import { requirePageRole } from "@/lib/page-access";
 import React from "react";
 import prisma from "@/lib/prisma";
 import CRMClient from "./crm-client";
@@ -6,6 +7,7 @@ import Topbar from "@/components/Topbar";
 export const dynamic = "force-dynamic";
 
 export default async function CRMPage() {
+  await requirePageRole(["admin", "commercial"]);
   const [customers, buyerOrders] = await Promise.all([
     prisma.customer.findMany({
       orderBy: { lastOrderAt: 'desc' },

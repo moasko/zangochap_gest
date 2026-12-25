@@ -72,6 +72,7 @@ function load(path, extra = {}) {
       if (name === "next/navigation") return { redirect: () => { throw new Error("redirect"); } };
       if (name === "next/cache") return { revalidatePath() {} };
       if (name === "@/lib/jwt-secret") return load("lib/jwt-secret.ts");
+      if (name === "@/lib/rate-limit") return load("lib/rate-limit.ts");
       if (name === "@/modules/mobile-api/errors") return load("modules/mobile-api/errors.ts");
       if (name === "./validation") return load("modules/rider-tracking/validation.ts");
       return require(name);

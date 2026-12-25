@@ -30,6 +30,7 @@ const catalog = load("modules/mobile-api/catalog.ts", {
   "@/lib/prisma": { default: fakePrisma },
   "@/lib/seo": { getAbsoluteUrl: (url) => (url.startsWith("http") ? url : `https://zangochap.com${url}`) },
   "./text": text,
+  "@/modules/products/availability": { excludeBlockedProductsWhere: async () => ({}), getProductAvailability: async () => new Map(), getBlockedProductIds: async () => [], annotateBlockingStock: async (products) => products },
 });
 const delivery = load("modules/mobile-api/delivery.ts", {
   "@/lib/prisma": { default: fakePrisma },

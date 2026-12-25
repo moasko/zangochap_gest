@@ -1,3 +1,4 @@
+import { requirePageRole, ORDER_STAFF_ROLES } from "@/lib/page-access";
 import React from "react";
 import Topbar from "@/components/Topbar";
 import ToProcessClient from "@/modules/orders/components/ToProcessClient";
@@ -8,6 +9,7 @@ import { getOrdersStaffData, getToProcessOrders, getNextRoundRobinCommercial, ge
 export const dynamic = "force-dynamic";
 
 export default async function ToProcessOrdersPage() {
+  await requirePageRole(ORDER_STAFF_ROLES);
   const user = await getSession();
   if (!user) redirect("/zangochap-manager");
 

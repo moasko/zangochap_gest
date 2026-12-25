@@ -10,7 +10,7 @@ export default async function StockDashboard({ user }: { user: any }) {
   today.setHours(0, 0, 0, 0);
 
   const products = await prisma.product.findMany({
-    include: { createdBy: true, variants: true, supplier: true },
+    include: { createdBy: { select: { id: true, name: true } }, variants: true, supplier: true },
     orderBy: { createdAt: 'desc' },
   });
 

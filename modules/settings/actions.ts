@@ -62,6 +62,7 @@ export async function deleteSubCategory(id: string) {
 
 // ============ SUPPLIERS ============
 export async function getSuppliers() {
+  await ensureAuth();
   return prisma.supplier.findMany({
     orderBy: { name: 'asc' },
     include: { _count: { select: { products: true } } }

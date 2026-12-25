@@ -1,3 +1,4 @@
+import { requirePageRole, ORDER_STAFF_ROLES } from "@/lib/page-access";
 import prisma from "@/lib/prisma";
 import type { Prisma } from "@prisma/client";
 import React from "react";
@@ -11,6 +12,7 @@ export default async function VerificationPrintPage({
 }: {
   searchParams: Promise<{ date?: string; type?: string; autoprint?: string }>;
 }) {
+  await requirePageRole(ORDER_STAFF_ROLES);
   const { date, type = 'created', autoprint } = await searchParams;
   if (!date) return <div className="p-10 text-center">Date manquante</div>;
 

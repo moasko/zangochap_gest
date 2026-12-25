@@ -10,6 +10,7 @@ import { SignJWT, jwtVerify } from "jose";
 import { getJwtSecret, RIDER_APP_AUDIENCE } from "@/lib/jwt-secret";
 import { Prisma, Role } from "@prisma/client";
 import { z } from "zod";
+import { clearFailures, isBlocked, recordFailure } from "@/lib/rate-limit";
 
 const accountSchema = z.object({
   name: z.string().trim().min(2).max(100),
@@ -31,6 +32,12 @@ function optionalText(value: string | undefined) {
   return normalized || null;
 }
 
+// Anti force brute : par compte depuis une adresse, puis par adresse (large, car toute
+// l'equipe peut partager la meme connexion internet).
+const LOGIN_WINDOW_MS = 15 * 60_000;
+const MAX_FAILURES_PER_ACCOUNT = 8;
+const MAX_FAILURES_PER_IP = 60;
+
 export async function loginAction(formData: FormData) {
   const email = formData.get("email")?.toString().trim().toLowerCase();
   const password = formData.get("password")?.toString();
@@ -39,18 +46,27 @@ export async function loginAction(formData: FormData) {
     return { success: false, error: "Email et mot de passe requis." };
   }
 
+  const requestHeaders = await headers();
+  const ip = requestHeaders.get("x-forwarded-for")?.split(",")[0]?.trim() || requestHeaders.get("x-real-ip") || "local";
+  const ipKey = `staff-login:${ip}`;
+  const accountKey = `${ipKey}:${email.slice(0, 254)}`;
+  if (isBlocked(accountKey, MAX_FAILURES_PER_ACCOUNT, LOGIN_WINDOW_MS) || isBlocked(ipKey, MAX_FAILURES_PER_IP, LOGIN_WINDOW_MS)) {
+    return { success: false, error: "Trop de tentatives. Patientez 15 minutes avant de réessayer." };
+  }
+
   const user = await prisma.user.findUnique({
     where: { email },
+    omit: { password: false },
   });
 
-  if (!user) {
+  // Un compte client (boutique ou application) n'ouvre jamais le back-office. Meme message
+  // que pour un mauvais mot de passe : on ne revele pas l'existence du compte.
+  if (!user || user.role === Role.CUSTOMER || !(await bcrypt.compare(password, user.password))) {
+    recordFailure(accountKey, LOGIN_WINDOW_MS);
+    recordFailure(ipKey, LOGIN_WINDOW_MS);
     return { success: false, error: "Identifiants incorrects." };
   }
-
-  const isMatch = await bcrypt.compare(password, user.password);
-  if (!isMatch) {
-    return { success: false, error: "Identifiants incorrects." };
-  }
+  clearFailures(accountKey);
 
   const sessionData = {
     id: user.id,
@@ -133,7 +149,8 @@ export async function getSession() {
         : null;
     }
 
-    if (!user) return null;
+    // Session du personnel uniquement : coupe aussi les jetons clients deja emis.
+    if (!user || user.role === Role.CUSTOMER) return null;
 
     return {
       id: user.id,

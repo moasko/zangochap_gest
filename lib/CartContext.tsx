@@ -18,6 +18,7 @@ interface CartContextType {
   addToCart: (item: CartItem) => void;
   removeFromCart: (variantId: string) => void;
   clearCart: () => void;
+  updatePrices: (prices: Record<string, number>) => void;
   total: number;
 }
 
@@ -59,10 +60,15 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
 
   const clearCart = () => setCart([]);
 
+  // Prix a jour renvoyes par le serveur (panier garde plusieurs jours dans le navigateur).
+  const updatePrices = (prices: Record<string, number>) => {
+    setCart(prev => prev.map(i => prices[i.productId] === undefined ? i : { ...i, price: prices[i.productId] }));
+  };
+
   const total = cart.reduce((sum, item) => sum + item.price * item.qty, 0);
 
   return (
-    <CartContext.Provider value={{ cart, addToCart, removeFromCart, clearCart, total }}>
+    <CartContext.Provider value={{ cart, addToCart, removeFromCart, clearCart, updatePrices, total }}>
       {children}
     </CartContext.Provider>
   );

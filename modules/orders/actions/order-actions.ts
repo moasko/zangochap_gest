@@ -18,6 +18,7 @@ function revalidatePath(path: string) {
 import { getSession } from "@/modules/auth/actions";
 import { ensureAuth } from "@/lib/auth";
 import { uploadImage } from "@/lib/upload";
+import { buildPublicOrder, type PublicCheckoutInput } from "./public-checkout";
 import { checkOrderAccess, generateUniqueRef } from "../helpers";
 import { decrementStockForOrder, restoreStockForOrder } from "./stock";
 import { recordDeveloperAudit } from "@/modules/developer/audit";
@@ -76,7 +77,9 @@ export async function createOrder(data: OrderCreationInput) {
     throw new Error("L’échange nécessite une validation administrateur. Utilisez Créer un échange sur la commande originale.");
   }
   try {
-    return await createOrderWithContext(data, session);
+    // Commande du personnel uniquement : « source: public » passe par createPublicOrder,
+    // qui recalcule les montants. Sans session, createOrderWithContext refuse.
+    return await createOrderWithContext({ ...data, source: undefined }, session);
   } catch (e) {
     // T-032 : renvoyé comme donnée, car Next.js masque en production le message
     // des erreurs jetées par une Server Action.
@@ -89,16 +92,14 @@ export async function createOrder(data: OrderCreationInput) {
 // donnee. Sans ca, Next.js masque en production le message des erreurs jetees par
 // une Server Action (message generique + digest), et le client voyait une erreur
 // opaque "Erreur lors de la commande" sans savoir quoi corriger.
-export async function createPublicOrder(
-  data: Omit<Parameters<typeof createOrder>[0], "source" | "status">,
-) {
+export async function createPublicOrder(data: PublicCheckoutInput) {
   try {
-    const result = await createOrder({ ...data, source: "public", status: "TO_PROCESS" });
-    if (!result.order) {
-      return { success: false as const, error: ("error" in result && result.error) || "Impossible d'enregistrer la commande. Reessayez." };
-    }
+    const checkout = await buildPublicOrder(data);
+    if (!checkout.ok) return { success: false as const, error: checkout.error, quote: checkout.quote };
+    const result = await createOrderWithContext(checkout.order, null);
     return { success: true as const, order: result.order };
   } catch (e: any) {
+    console.error("[checkout]", e?.message);
     return { success: false as const, error: e?.message || "Impossible d'enregistrer la commande. Reessayez." };
   }
 }

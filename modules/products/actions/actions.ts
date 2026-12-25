@@ -38,6 +38,7 @@ export async function getProducts(filters?: {
   outOfStock?: boolean;
   stockMode?: string;
 }) {
+  await ensureAuth();
   const where: any = {};
   if (filters?.search) {
     where.OR = [
@@ -68,7 +69,7 @@ export async function getProducts(filters?: {
         }
       },
       images: { orderBy: { position: 'asc' } },
-      createdBy: true,
+      createdBy: { select: { id: true, name: true } },
       category: true,
       subCategory: true,
       supplier: true
@@ -79,6 +80,7 @@ export async function getProducts(filters?: {
 }
 
 export async function getProductById(id: string) {
+  await ensureAuth();
   const product = await prisma.product.findUnique({
     where: { id },
     include: {
@@ -90,7 +92,7 @@ export async function getProductById(id: string) {
         }
       },
       images: { orderBy: { position: 'asc' } },
-      createdBy: true,
+      createdBy: { select: { id: true, name: true } },
       category: true,
       subCategory: true,
       supplier: true
@@ -945,6 +947,7 @@ export async function fixAllProductStocks() {
 
 // ============ STOCK MOVEMENTS ============
 export async function getStockMovements(productId?: string) {
+  await ensureAuth();
   const where: any = {};
   if (productId) {
     where.variant = { productId };

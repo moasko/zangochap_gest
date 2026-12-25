@@ -35,8 +35,8 @@ async function hasValidStaffSession(request: NextRequest) {
   if (!secret) return false;
 
   try {
-    await jwtVerify(sessionToken, secret);
-    return true;
+    const { payload } = await jwtVerify(sessionToken, secret);
+    return payload.role !== "customer";
   } catch {
     return false;
   }
