@@ -225,6 +225,10 @@ const REMINDER_QUERY_STATUSES: OrderStatus[] = [
   ...ALTERNATIVE_CARRYOVER_STATUSES,
 ];
 
+// Prefiltre SQL des rappels : volontairement plus large que ISSUE_KEYWORDS (racines sans
+// accent), pour ne jamais ecarter une commande que le tri exact ci-dessous garderait.
+const REMINDER_SQL_PATTERN = "propos|alternativ|indispo|manqu|pas en stock|puis|rupture|incompl|partiel";
+
 const ISSUE_KEYWORDS = ["propose", "alternative", "indispo", "manque", "pas en stock", "épuisé", "rupture", "incomplet", "partiel"];
 const ALTERNATIVE_KEYWORDS = ["propose", "alternative"];
 
@@ -284,13 +288,25 @@ export async function getNonPackedOrdersData(
   const tomorrow = new Date(today);
   tomorrow.setDate(tomorrow.getDate() + 1);
 
-  const where: Record<string, unknown> = {
+  const where: Prisma.OrderWhereInput = {
     deletedAt: null,
     status: { in: REMINDER_QUERY_STATUSES },
   };
 
   if (user?.role?.toLowerCase() === "commercial") {
     where.commercialId = user.id;
+  }
+
+  if (period === "all") {
+    const mentions = await prisma.$queryRaw<{ id: string }[]>`
+      SELECT id FROM "Order"
+      WHERE "deletedAt" IS NULL AND status::text = ANY(${REMINDER_QUERY_STATUSES as string[]})
+        AND history::text ~* ${REMINDER_SQL_PATTERN}`;
+    where.OR = [{ status: { in: DIRECT_REMINDER_STATUSES } }, { id: { in: mentions.map((row) => row.id) } }];
+  } else {
+    // La date d'un rappel n'est jamais posterieure a la derniere modification de la commande :
+    // inutile de relire celles qui n'ont pas bouge depuis le debut de la periode.
+    where.updatedAt = { gte: period === "today" ? today : yesterday };
   }
 
   const allOrders = await prisma.order.findMany({

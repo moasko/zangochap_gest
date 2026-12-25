@@ -54,14 +54,29 @@ export async function getDashboardStats() {
     }),
   ]);
 
-  // 2. Revenue (Delivered only)
-  const deliveredOrders = await prisma.order.findMany({
-    where: { deletedAt: null, status: 'DELIVERED' },
-    select: { id: true, total: true, createdAt: true, deliveryDate: true, commune: true, commercialName: true, items: true }
-  });
+  // 2. Revenue (Delivered only) : la base additionne tout l'historique ; seules les livraisons
+  // recentes (mois en cours ou 7 derniers jours) sont chargees en detail.
+  const deliveredWhere = { deletedAt: null, status: OrderStatus.DELIVERED } satisfies Prisma.OrderWhereInput;
+  const recentStart = sevenDaysStart < monthStart ? sevenDaysStart : monthStart;
+  const [deliveredTotals, revenueByCommune, revenueByCommercial, recentDeliveredOrders] = await Promise.all([
+    prisma.order.aggregate({ where: deliveredWhere, _sum: { total: true }, _count: { _all: true } }),
+    prisma.order.groupBy({ by: ['commune'], where: deliveredWhere, _sum: { total: true } }),
+    prisma.order.groupBy({ by: ['commercialName'], where: deliveredWhere, _sum: { total: true }, _count: { _all: true } }),
+    prisma.order.findMany({
+      where: {
+        ...deliveredWhere,
+        OR: [{ deliveryDate: { gte: recentStart } }, { deliveryDate: null, createdAt: { gte: recentStart } }],
+      },
+      orderBy: { createdAt: 'desc' }, // un produit renomme garde son nom le plus recent
+      select: {
+        total: true, createdAt: true, deliveryDate: true,
+        items: { select: { productId: true, name: true, emoji: true, qty: true, price: true } },
+      },
+    }),
+  ]);
 
-  const totalRevenue = deliveredOrders.reduce((sum, o) => sum + o.total, 0);
-  const todayRevenue = deliveredOrders
+  const totalRevenue = deliveredTotals._sum.total ?? 0;
+  const todayRevenue = recentDeliveredOrders
     .filter(o => new Date(o.deliveryDate || o.createdAt) >= todayStart)
     .reduce((sum, o) => sum + o.total, 0);
 
@@ -133,7 +148,7 @@ export async function getDashboardStats() {
   const sevenDayEvolution = previousSevenDaysOrders > 0
     ? Math.round(((currentSevenDaysOrders - previousSevenDaysOrders) / previousSevenDaysOrders) * 100)
     : currentSevenDaysOrders > 0 ? 100 : 0;
-  deliveredOrders.forEach(order => {
+  recentDeliveredOrders.forEach(order => {
     const deliveryDate = new Date(order.deliveryDate || order.createdAt);
     if (deliveryDate < sevenDaysStart) return;
     const day = trendByDay.get(deliveryDate.toISOString().split('T')[0]);
@@ -141,7 +156,7 @@ export async function getDashboardStats() {
   });
 
   const topProductMap = new Map<string, { name: string; emoji: string; quantity: number; revenue: number }>();
-  deliveredOrders
+  recentDeliveredOrders
     .filter(order => new Date(order.deliveryDate || order.createdAt) >= monthStart)
     .forEach(order => {
       order.items.forEach(item => {
@@ -163,8 +178,8 @@ export async function getDashboardStats() {
 
   // 3. Top Communes
   const communeMap: Record<string, number> = {};
-  deliveredOrders.forEach(o => {
-    if (o.commune) communeMap[o.commune] = (communeMap[o.commune] || 0) + o.total;
+  revenueByCommune.forEach(row => {
+    if (row.commune) communeMap[row.commune] = row._sum.total ?? 0;
   });
   const topCommunes = Object.entries(communeMap)
     .map(([name, revenue]) => ({ name, revenue }))
@@ -173,11 +188,11 @@ export async function getDashboardStats() {
 
   // 4. Commercial Leaderboard
   const commercialMap: Record<string, { revenue: number; count: number }> = {};
-  deliveredOrders.forEach(o => {
-    const name = o.commercialName || 'Web';
+  revenueByCommercial.forEach(row => {
+    const name = row.commercialName || 'Web';
     if (!commercialMap[name]) commercialMap[name] = { revenue: 0, count: 0 };
-    commercialMap[name].revenue += o.total;
-    commercialMap[name].count += 1;
+    commercialMap[name].revenue += row._sum.total ?? 0;
+    commercialMap[name].count += row._count._all;
   });
   const leaderboard = Object.entries(commercialMap)
     .map(([name, stats]) => ({ name, ...stats }))
@@ -194,7 +209,7 @@ export async function getDashboardStats() {
 
   // 6. Conversions & Trends
   const allOrdersCount = await prisma.order.count({ where: { deletedAt: null } });
-  const conversionRate = allOrdersCount > 0 ? Math.round((deliveredOrders.length / allOrdersCount) * 100) : 0;
+  const conversionRate = allOrdersCount > 0 ? Math.round((deliveredTotals._count._all / allOrdersCount) * 100) : 0;
 
   const outOfStockCount = await prisma.product.count({
     where: {

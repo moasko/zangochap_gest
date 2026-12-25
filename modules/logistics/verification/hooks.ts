@@ -7,6 +7,8 @@ import type { OrderWithItems } from "./types";
 import { useRef, useState } from "react";
 
 const QUERY_KEY = "delivery-sheet";
+// Rechargement complet de securite, meme sans changement signale.
+const FULL_RELOAD_MS = 60_000;
 
 function getErrorMessage(error: unknown, fallback: string) {
   return error instanceof Error ? error.message : fallback;
@@ -19,13 +21,20 @@ export function useVerificationData(date: string) {
   const [verifyingItemIds, setVerifyingItemIds] = useState<Set<string>>(new Set());
   const orderSequenceRef = useRef<Map<string, number>>(new Map());
   const sequenceDateRef = useRef(date);
+  const versionRef = useRef<{ date: string; version: string; loadedAt: number } | null>(null);
 
   const { data: orders = [], isLoading } = useQuery<OrderWithItems[]>({
     queryKey: [QUERY_KEY, date],
     queryFn: async () => {
-      const res = await fetch(`/api/delivery-sheet?date=${date}&type=created`);
+      const current = queryClient.getQueryData<OrderWithItems[]>([QUERY_KEY, date]);
+      const known = versionRef.current;
+      const version = current && known?.date === date && Date.now() - known.loadedAt < FULL_RELOAD_MS ? known.version : "";
+      const res = await fetch(`/api/delivery-sheet?date=${date}&type=created&version=${version}`);
       if (!res.ok) throw new Error("Erreur lors du chargement des données");
+      // 204 : rien n'a change ; on garde la liste affichee (coches en cours comprises).
+      if (res.status === 204) return queryClient.getQueryData<OrderWithItems[]>([QUERY_KEY, date]) ?? current ?? [];
       const nextOrders: OrderWithItems[] = await res.json();
+      versionRef.current = { date, version: res.headers.get("x-list-version") || "", loadedAt: Date.now() };
 
       if (sequenceDateRef.current !== date) {
         sequenceDateRef.current = date;
@@ -65,6 +74,7 @@ export function useVerificationData(date: string) {
       queryClient.invalidateQueries({ queryKey: [QUERY_KEY, date] });
       showToast(!currentStatus ? "Article vérifié ✓" : "Vérification annulée", "success");
     } catch (e: unknown) {
+      versionRef.current = null; // annule la coche affichee : relecture complete
       queryClient.invalidateQueries({ queryKey: [QUERY_KEY, date] });
       showToast(getErrorMessage(e, "Erreur lors de la vérification"), "error");
     } finally {
@@ -106,6 +116,7 @@ export function useVerificationData(date: string) {
         "success"
       );
     } catch (e: unknown) {
+      versionRef.current = null; // annule la coche affichee : relecture complete
       queryClient.invalidateQueries({ queryKey: [QUERY_KEY, date] });
       showToast(getErrorMessage(e, "Erreur lors de la vérification de la commande"), "error");
     } finally {

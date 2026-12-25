@@ -122,11 +122,24 @@ export default function DeliveryClient({
   }, [orders, showToast, isOffline]);
 
   useEffect(() => {
-    const interval = setInterval(() => {
-      if (document.visibilityState === 'visible' && navigator.onLine) {
+    let lastVersion = "";
+    let refreshedAt = 0;
+    const check = async () => {
+      if (document.visibilityState !== 'visible' || !navigator.onLine) return;
+      try {
+        const res = await fetch("/api/rider-missions-version", { cache: "no-store" });
+        // Session expiree : le rechargement renvoie vers la connexion.
+        if (res.status === 401) { router.refresh(); return; }
+        if (!res.ok) return;
+        const { version } = await res.json() as { version: string };
+        // Rechargement complet si une mission a change, et par securite toutes les 2 minutes.
+        if (version === lastVersion && Date.now() - refreshedAt < 120000) return;
+        lastVersion = version;
+        refreshedAt = Date.now();
         router.refresh();
-      }
-    }, 10000);
+      } catch { /* reseau coupe : nouvel essai dans 10 s */ }
+    };
+    const interval = setInterval(check, 10000);
     return () => clearInterval(interval);
   }, [router]);
 

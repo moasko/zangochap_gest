@@ -1,5 +1,25 @@
 # Journal de mémoire IA
 
+## 2026-12-25 — Pages légales demandées par Google Play
+
+- Ajout de `/politique-confidentialite` et `/suppression-compte` (mise en page commune `components/public/LegalPage.tsx`), liens dans le pied de page et le sitemap.
+- `next.config.ts` redirige les adresses de l'ancien site déclarées sur Google Play (`/politique-confidentialite.html`, `/contact.html`) vers ces pages.
+- La suppression se fait sur demande (e-mail ou téléphone), sous 30 jours : aucun outil de suppression automatique n'existe. Textes à valider par le propriétaire avant déploiement.
+
+## 2026-12-25 — Popup « Notes & Rappels » retiré
+
+- Demande du propriétaire : annonce retirée de `modules/changelog/entries.ts`. L'outil Notes (icône en haut) et le système d'annonces restent en place.
+
+## 2026-12-25 — Vitesse des écrans (étape 2 de l'analyse)
+
+- Rappels : « Aujourd'hui » et « Hier » ne lisent que les commandes modifiées depuis le début de la période ; « Tout » est préfiltré par la base et relu une fois par minute.
+- Emballage : `/api/orders/packing?from=&to=` ne charge que la période affichée (un jour de marge, le filtre exact reste à l'écran). Pause quand l'onglet est masqué, « Toutes » une fois par minute, historique réduit aux alternatives. Changer de période vide la sélection.
+- Vérification : toujours toutes les 3 s, mais `/api/delivery-sheet` répond 204 si rien n'a changé (`version` = nombre + dernière modification) ; relecture complète chaque minute.
+- Espace livreur web : `/api/rider-missions-version` toutes les 10 s, page rechargée seulement si l'empreinte change ou toutes les 2 minutes. `loadRiderOrders` ne lit plus l'historique. L'application livreur garde le même format.
+- Tableau de bord admin : totaux calculés par la base, détail limité au mois et aux 7 derniers jours. `generateUniqueRef` : la base cherche le premier numéro libre.
+- Index à appliquer par le propriétaire : `prisma/manual-migrations/add_performance_indexes.sql` (facultatif pour le code).
+- Vérifié : ancien et nouveau code comparés en lecture seule sur les mêmes données réelles, mêmes résultats. Une écriture SQL directe qui ne touche pas `updatedAt` n'est vue qu'à la relecture complète.
+
 ## 2026-12-25 — Sécurité des accès (points 1 à 3 de l'analyse)
 
 - Comptes clients exclus du back-office : refus à la connexion, dans `getSession` et dans `lib/staff-route-guard.ts` (un ancien jeton client est coupé). Compte supprimé avec jeton encore valide : le tableau de bord affiche « Session terminée ».

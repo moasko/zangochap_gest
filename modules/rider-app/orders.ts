@@ -16,15 +16,22 @@ export async function loadRiderOrders(user: { id: string }): Promise<RiderOrder[
   const completedStatuses = ["DELIVERED", "PARTIALLY_DELIVERED", "RETURNED", "CANCELLED", "REPRO_DISPO"] as const;
   const readyMissionStatuses = ["PACKED", "ON_DELIVERY"] as const;
 
-  const orderInclude = {
-    items: true,
-    commercial: {
+  // Uniquement ce que l'ecran affiche : l'historique, volumineux, n'est pas lu.
+  const orderSelect = {
+    id: true, ref: true, customerName: true, customerPhone: true, customerPhone2: true, customerLocation: true,
+    commune: true, total: true, deliveryFee: true, amountReceived: true, deliveredAt: true, discount: true,
+    deliveryNote: true, notes: true, deliveryDate: true, lastDeliveryAttemptAt: true, lastDeliveryAttemptRiderId: true,
+    lastDeliveryAttemptRiderName: true, lastDeliveryAttemptStatus: true, lastDeliveryAttemptReason: true, status: true,
+    isCommercialContacted: true, returnReason: true, updatedAt: true, createdAt: true, settlementId: true,
+    packedBy: true, packedByName: true,
+    items: {
       select: {
-        name: true,
-        phone: true,
+        id: true, name: true, size: true, color: true, qty: true, price: true, emoji: true, image: true,
+        isCustom: true, isGift: true, isDelivered: true, verifiedAt: true,
       },
     },
-  } satisfies Prisma.OrderInclude;
+    commercial: { select: { name: true, phone: true } },
+  } satisfies Prisma.OrderSelect;
 
   const [activeOrdersRaw, historyOrdersRaw, unsettledOrdersRaw] = await Promise.all([
     prisma.order.findMany({
@@ -42,7 +49,7 @@ export async function loadRiderOrders(user: { id: string }): Promise<RiderOrder[
         { deliveryDate: "asc" },
         { updatedAt: "desc" },
       ],
-      include: orderInclude,
+      select: orderSelect,
     }),
     prisma.order.findMany({
       where: {
@@ -64,12 +71,12 @@ export async function loadRiderOrders(user: { id: string }): Promise<RiderOrder[
         { updatedAt: "desc" },
         { status: "asc" },
       ],
-      include: orderInclude,
+      select: orderSelect,
       take: 300,
     }),
     prisma.order.findMany({
       where: { deletedAt: null, deliverymanId: user.id, status: { in: ["DELIVERED", "PARTIALLY_DELIVERED"] }, settlementId: null },
-      include: orderInclude,
+      select: orderSelect,
     }),
   ]);
 
@@ -82,7 +89,14 @@ export async function loadRiderOrders(user: { id: string }): Promise<RiderOrder[
   const orderIds = ordersRaw.map(o => o.id);
   const collectionRecords = await prisma.collectionRecord.findMany({
     where: { orderId: { in: orderIds } },
+    select: { orderId: true, by: true },
   });
+  const collectorsByOrder = new Map<string, Set<string>>();
+  for (const record of collectionRecords) {
+    const ids = collectorsByOrder.get(record.orderId) ?? new Set<string>();
+    ids.add(record.by);
+    collectorsByOrder.set(record.orderId, ids);
+  }
 
   // Get unique user IDs for packers and collectors to fetch their phones
   const packerIds = ordersRaw.map(o => o.packedBy).filter(Boolean) as string[];
@@ -99,8 +113,7 @@ export async function loadRiderOrders(user: { id: string }): Promise<RiderOrder[
   // Safe serialization for Client Components
   const orders: RiderOrder[] = ordersRaw.map(o => {
     const packerUser = o.packedBy ? staffMap.get(o.packedBy) : null;
-    const orderCollections = collectionRecords.filter(r => r.orderId === o.id);
-    const collectors = Array.from(new Set(orderCollections.map(r => r.by)))
+    const collectors = Array.from(collectorsByOrder.get(o.id) ?? [])
       .map(id => staffMap.get(id))
       .filter(Boolean) as { name: string; phone: string | null }[];
 
@@ -157,4 +170,15 @@ export async function loadRiderOrders(user: { id: string }): Promise<RiderOrder[
     };
   });
   return orders;
+}
+
+/** Empreinte des missions : change des qu'une commande du livreur est ajoutee, retiree ou modifiee. */
+export async function riderOrdersVersion(user: { id: string }) {
+  const state = await prisma.order.aggregate({
+    where: { deletedAt: null, OR: [{ deliverymanId: user.id }, { lastDeliveryAttemptRiderId: user.id }] },
+    _count: { _all: true },
+    _max: { updatedAt: true },
+  });
+  // Le jour fait partie de l'empreinte : les missions du lendemain apparaissent a minuit.
+  return `${new Date().toDateString()}-${state._count._all}-${state._max.updatedAt?.getTime() ?? 0}`;
 }

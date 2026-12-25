@@ -4,7 +4,7 @@
 > Format : `fichier` (lignes) [server|client] — symboles exportés `nom:ligne`. Les lignes sont indicatives : confirmer avec Grep avant édition.
 > Gros fichiers (≥ 1500 lignes) : plan interne (**composant**, handler, «SECTION JSX») ; lire uniquement la plage utile (Read offset/limit).
 > CSS, SQL, JSON, Markdown, `public/`, `scratch/` exclus. Contexte métier : `docs/PROJECT_MAP.md`.
-463 fichiers de code, 89960 lignes.
+464 fichiers de code, 90096 lignes.
 
 
 ## ./
@@ -53,7 +53,7 @@
 
 ## app/api/delivery-sheet/
 
-- `route.ts` (97) — dynamic:6, revalidate:7, GET:13
+- `route.ts` (108) — dynamic:6, revalidate:7, GET:13
 
 ## app/api/expedition-deposit-alerts/
 
@@ -161,7 +161,7 @@
 
 ## app/api/orders/packing/
 
-- `route.ts` (23) — dynamic:5, GET:7
+- `route.ts` (27) — dynamic:5, GET:7
 
 ## app/api/orders/to-process/
 
@@ -186,6 +186,10 @@
 ## app/api/public/cms/
 
 - `route.ts` (23) — dynamic:5, GET:7
+
+## app/api/rider-missions-version/
+
+- `route.ts` (18) — dynamic:5, GET:9
 
 ## app/api/rider-tracking/
 
@@ -622,7 +626,7 @@
 
 ## app/zangochap-rider/
 
-- `DeliveryClient.tsx` (591) [client] — DeliveryClient:81
+- `DeliveryClient.tsx` (604) [client] — DeliveryClient:81
 - `history-actions.ts` (66) [server] — getRiderHistory:10
 - `layout.tsx` (65) — metadata:9, viewport:15, RiderLayout:22
 - `page.tsx` (23) — dynamic:7, DeliveryPage:9
@@ -737,7 +741,7 @@
 
 ## modules/changelog/
 
-- `entries.ts` (54) — ChangelogHighlight:1, ChangelogEntry:6, CHANGELOG_ENTRIES:26
+- `entries.ts` (27) — ChangelogHighlight:1, ChangelogEntry:6, CHANGELOG_ENTRIES:26
 
 ## modules/chat/
 
@@ -810,8 +814,8 @@
 
 ## modules/logistics/packing/
 
-- `PackingClient.tsx` (855) [client] — PackingClient:189
-- `data.ts` (82) — assertPackingAccess:19, getPackingOrders:25, getPackingProducts:46, getPackingPageData:68
+- `PackingClient.tsx` (882) [client] — PackingClient:210
+- `data.ts` (107) — assertPackingAccess:19, PackingRange:26, packingRangeWhere:37, getPackingOrders:45, getPackingProducts:69, getPackingPageData:91
 - `index.ts` (4) — réexporte ./PackingClient, ./queries, ./types
 - `queries.ts` (2) — réexporte ./data
 - `types.ts` (34) — PackingHistoryEntry:3, PackingOrderItem:9, PackingOrder:11, PackingStockLevel:18, PackingProductVariant:22, ProductWithVariants:26, PackingUser:31
@@ -829,7 +833,7 @@
 - `PrintActions.tsx` (26) [client] — PrintActions:5
 - `VerificationClient.tsx` (328) [client] — VerificationClient:12
 - `actions.ts` (109) [server] — toggleItemVerification:12, toggleItemPacking:102, markItemNotPacked:106
-- `hooks.ts` (123) [client] — useVerificationData:15
+- `hooks.ts` (134) [client] — useVerificationData:17
 - `index.ts` (9)
 - `types.ts` (22) — ProductWithVariants:3, OrderItemWithProduct:8, OrderWithItems:12, PreviewItemData:16
 
@@ -874,7 +878,7 @@
 ## modules/orders/actions/
 
 - `actions.ts` (89) [server] — generateUniqueRef:36, getOrCreateDefaultWarehouse:40, getOrder:46, createOrder:47, createPublicOrder:48, deleteOrder:49, updateOrderDetails:50, addOrderHistoryEntry:51, duplicateOrder:52, reprogramOrder:53, takeToProcessOrder:54, reassignOrderLead:55, updateRoundRobinActiveCommercials:56, updateOrderStatus:59, reopenDeliveryOrder:60, markPartialDelivery:61, assignOrderToDeliveryman:64, bulkAssignOrders:65, autoAssignDeliveryOrders:66, getDeliveryDispatchPlan:67, applyDeliveryDispatchPlan:68, getDeliveryDispatchAudit:69, applyDeliveryDispatchCorrections:70, getPendingSettlements:73, getSettlementHistory:74, createSettlement:75, getSettlementStats:76, getRiderSettlementStats:77, getDeliverySettlementDashboard:78, toggleCommercialContacted:79, getSidebarCounts:82, getDashboardStats:83, getPerformanceStats:84, getUserPerformanceDetails:85, getStockHistory:88
-- `analytics-actions.ts` (691) [server] — getSidebarCounts:13, getDashboardStats:22, getPerformanceStats:334, getUserPerformanceDetails:524
+- `analytics-actions.ts` (706) [server] — getSidebarCounts:13, getDashboardStats:22, getPerformanceStats:349, getUserPerformanceDetails:539
 - `auto-assign-on-confirm.ts` (77) — AutoAssignResult:12, autoAssignAtConfirmation:16
 - `delivery-actions.ts` (628) [server] — assignOrderToDeliveryman:106, bulkAssignOrders:167, DeliveryDispatchOptions:258, DeliveryDispatchApplyOptions:267, getDeliveryDispatchPlan:273, DeliveryDispatchAssignmentInput:365, applyDeliveryDispatchPlan:367, DeliveryDispatchAuditOptions:458, getDeliveryDispatchAudit:460, DeliveryDispatchCorrectionInput:523, applyDeliveryDispatchCorrections:531, autoAssignDeliveryOrders:617
 - `dispatch-context.ts` (105) — DISPATCH_HISTORY_DAYS:12, DISPATCH_PRESENCE_DAYS:13, DISPATCH_LOAD_STATUSES:15, parseDispatchDay:17, DispatchContext:26, loadDispatchContext:39
@@ -883,7 +887,7 @@
 - `order-actions.ts` (676) [server] — getOrder:61, createOrder:74, createPublicOrder:95, deleteOrder:108, updateOrderDetails:168, addOrderHistoryEntry:426, takeToProcessOrder:438, duplicateOrder:521, reprogramOrder:553, reassignOrderLead:595, updateRoundRobinActiveCommercials:633
 - `order-creation-service.ts` (668) — OrderCreationInput:23, createOrderWithContext:71
 - `public-checkout.ts` (167) — PublicCheckoutInput:34, CheckoutQuote:60, PublicCheckoutResult:66, buildPublicOrder:70
-- `queries.ts` (446) — NonPackedOrdersPeriod:28, ORDERS_PAGE_SIZE:30, buildOrdersWhere:41, getOrdersListData:90, getOrdersStaffData:150, getToProcessOrders:168, getNonPackedOrdersData:274, getNewOrderPageData:352, getRoundRobinState:382, getNextRoundRobinCommercial:402
+- `queries.ts` (462) — NonPackedOrdersPeriod:28, ORDERS_PAGE_SIZE:30, buildOrdersWhere:41, getOrdersListData:90, getOrdersStaffData:150, getToProcessOrders:168, getNonPackedOrdersData:278, getNewOrderPageData:368, getRoundRobinState:398, getNextRoundRobinCommercial:418
 - `recovery-actions.ts` (387) [server] — RecoveryInfo:36, RecoveryCommercial:47, RecoveryInput:49, getOrderRecovery:138, saveOrderRecovery:254, clearOrderRecovery:365
 - `reprogramming-actions.ts` (76) [server] — getReprogrammingRequests:25, requestOrderReprogramming:37, reviewOrderReprogramming:42
 - `satisfaction-actions.ts` (180) [server] — SatisfactionLine:17, SatisfactionInput:37, getOrderSatisfaction:72, saveOrderSatisfaction:104
@@ -900,7 +904,7 @@
 - `ExchangePendingReminder.tsx` (69) [client] — ExchangePendingReminder:9
 - `ExchangeRequestsClient.tsx` (120) [client] — ExchangeRequestsClient:15
 - `NewOrderClient.tsx` (1385) [client] — NewOrderClient:34
-- `NonPackedClient.tsx` (556) [client] — NonPackedClient:46
+- `NonPackedClient.tsx` (557) [client] — NonPackedClient:46
 - `OrdersClient.tsx` (10116) [client] — OrdersClient:208
   - plan interne : goToPage:727, handleStatusChange:789, handleReproDispo:796, handleReprogram:803, handleDuplicate:821, handleUpdateDetails:848, handleDelete:855, handleAssign:864, handleWhatsApp:871, handlePrintReceipt:1285, handleDownloadPDF:4651, «SEARCH BAR»:5817, «FILTERS»:5861, «TABLE»:6024, «PAGINATION»:6338, «ORDER DETAIL MODAL»:6443, **TypeBadge**:6866, **OrderDetailModal**:6927, handleSave:7027, findPhone:7049, «LIFE CYCLE PROGRESS»:7383, **StaffRow**:8104, **OrderFormModal**:8168, getDefaultDeliveryDate:8192, buildConfirmData:8272, addItemWithVariant:8406, removeItem:8445, toggleItemGift:8452, updateItemQty:8476, getVariantStock:8486, «LEFT PANEL: CLIENT INFO»:8593, «MIDDLE PANEL: PRODUCT CATALOG»:8929, «RIGHT PANEL: CART RECAP»:9238, «VARIANT SELECTOR MODAL»:10096
 - `ReprogrammingRequestsClient.tsx` (82) [client] — ReprogrammingRequestsClient:14
@@ -921,7 +925,7 @@
 - `delivery-dispatch.ts` (384) — DISPATCH_ELIGIBLE_STATUSES:7, HABITUAL_COMMUNE_SHARE:14, DispatchOrder:18, DispatchRider:30, DispatchInput:32, DispatchAssignment:53, DispatchSkip:59, DispatchPlan:61, normalizeCommune:74, DISPATCH_UNPACKED_STATUSES:80, DispatchEligibilityOptions:90, getDispatchIneligibility:93, createTeamResolver:128, planDeliveryDispatch:160, DispatchAuditOrder:251, DispatchAuditInput:258, DispatchProblem:269, DispatchCorrection:271, auditDeliveryDispatch:280
 - `exchange-diagnostics.ts` (26) — exchangeTechnicalMessage:3, logExchangeFailure:18
 - `expedition-day.ts` (16) — getExpeditionDayRange:2, isInExpeditionDay:13
-- `index.ts` (131) — isRole:6, checkOrderAccess:13, generateUniqueRef:33, upsertCustomerFromOrder:81, getOrCreateDefaultWarehouse:109
+- `index.ts` (122) — isRole:6, checkOrderAccess:13, generateUniqueRef:33, upsertCustomerFromOrder:72, getOrCreateDefaultWarehouse:100
 
 ## modules/orders/types/
 
@@ -967,7 +971,7 @@
 
 - `api.ts` (87) — requireRider:11, statusSchema:18, partialSchema:26, alertSchema:33, setMissionStatus:54, setPartialDelivery:66, sendMissionAlert:77
 - `auth.ts` (44) — riderLoginSchema:11, loginRider:22
-- `orders.ts` (161) — loadRiderOrders:8
+- `orders.ts` (185) — loadRiderOrders:8, riderOrdersVersion:176
 - `proof.ts` (64) — proofSchema:15, addDeliveryProof:34, readDeliveryProof:59
 - `tour.ts` (121) — noteSchema:13, addMissionNote:25, cashDaySchema:44, cashReportSchema:45, cashSummary:54, submitCashReport:97
 
@@ -995,7 +999,7 @@
 
 ## prisma/
 
-- `schema.prisma` (887) — Role:9, OrderStatus:22, MovementType:43, PackingItemStatus:53, GiftApprovalStatus:59, DepositVerificationStatus:66, SettlementStatus:73, PromoType:79, PromoRule:85, ChatMessageScope:91, AccountingOperationType:97, AccountingOperationSource:103, AccountingCategoryType:110, AccountingSessionStatus:115, RiderTrackingState:120, RiderLocationPoint:134, User:149, RiderPersonnelProfile:177, RiderPersonnelDocument:190, ChatMessage:202, ChatRead:227, DeveloperAuditLog:240, AccountingSession:255, AccountingCategory:276, AccountingOperation:293, AccountingAuditLog:332, AccountingReport:356, AccountingGroup:379, StockMovement:396, Settlement:414, Category:429, SubCategory:439, Supplier:451, Product:459, StockMode:506, ProductStatus:512, ProductImage:519, ImageType:536, ProductVariant:543, Warehouse:557, StockLevel:567, Order:579, OrderItem:660, ProductSatisfaction:695, OrderRecovery:722, GiftApprovalRequest:744, CollectionRecord:768, PromoCode:778, PromoUsage:799, Customer:812, Commune:827, CmsContent:835, AppReferralCode:844, AppReferralClick:854, AppInstall:870
+- `schema.prisma` (894) — Role:9, OrderStatus:22, MovementType:43, PackingItemStatus:53, GiftApprovalStatus:59, DepositVerificationStatus:66, SettlementStatus:73, PromoType:79, PromoRule:85, ChatMessageScope:91, AccountingOperationType:97, AccountingOperationSource:103, AccountingCategoryType:110, AccountingSessionStatus:115, RiderTrackingState:120, RiderLocationPoint:134, User:149, RiderPersonnelProfile:177, RiderPersonnelDocument:190, ChatMessage:202, ChatRead:227, DeveloperAuditLog:240, AccountingSession:255, AccountingCategory:276, AccountingOperation:293, AccountingAuditLog:332, AccountingReport:356, AccountingGroup:379, StockMovement:396, Settlement:414, Category:429, SubCategory:439, Supplier:451, Product:459, StockMode:506, ProductStatus:512, ProductImage:519, ImageType:536, ProductVariant:543, Warehouse:557, StockLevel:567, Order:579, OrderItem:665, ProductSatisfaction:700, OrderRecovery:727, GiftApprovalRequest:749, CollectionRecord:773, PromoCode:785, PromoUsage:806, Customer:819, Commune:834, CmsContent:842, AppReferralCode:851, AppReferralClick:861, AppInstall:877
 - `seed.ts` (439)
 
 ## scripts/

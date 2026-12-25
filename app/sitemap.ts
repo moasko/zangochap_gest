@@ -19,6 +19,16 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: "daily",
       priority: 0.9,
     },
+    {
+      url: `${SITE_URL}/politique-confidentialite`,
+      changeFrequency: "yearly",
+      priority: 0.2,
+    },
+    {
+      url: `${SITE_URL}/suppression-compte`,
+      changeFrequency: "yearly",
+      priority: 0.2,
+    },
   ];
 
   // Dynamic product pages
