@@ -8,13 +8,6 @@ const nextConfig: NextConfig = {
   typescript: {
     ignoreBuildErrors: false, // On garde la vérification TS pour la sécurité
   },
-  // Adresses de l'ancien site, encore declarees sur Google Play et l'App Store.
-  async redirects() {
-    return [
-      { source: "/politique-confidentialite.html", destination: "/politique-confidentialite", permanent: true },
-      { source: "/contact.html", destination: "/suppression-compte", permanent: true },
-    ];
-  },
   images: {
     remotePatterns: [
       {

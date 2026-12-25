@@ -126,8 +126,7 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
         <div className="bg-[#151210] py-6 px-6 flex flex-col md:flex-row items-center justify-between gap-3 text-center w-full">
           <span className="text-[11px] text-white/25 tracking-wide">&copy; {new Date().getFullYear()} Zangochap. Tous droits réservés.</span>
           <div className="flex items-center gap-6">
-            <Link href="/politique-confidentialite" className="text-[11px] text-white/25 no-underline transition-colors hover:text-white/60">Politique de Confidentialité</Link>
-            <Link href="/suppression-compte" className="text-[11px] text-white/25 no-underline transition-colors hover:text-white/60">Supprimer mon compte</Link>
+            <Link href="#" className="text-[11px] text-white/25 no-underline transition-colors hover:text-white/60">Politique de Confidentialité</Link>
             <Link href="#" className="text-[11px] text-white/25 no-underline transition-colors hover:text-white/60">Conditions Générales</Link>
             <Link 
               href="/zangochap-manager" 

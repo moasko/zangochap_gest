@@ -1,11 +1,5 @@
 # Journal de mémoire IA
 
-## 2026-12-25 — Pages légales demandées par Google Play
-
-- Ajout de `/politique-confidentialite` et `/suppression-compte` (mise en page commune `components/public/LegalPage.tsx`), liens dans le pied de page et le sitemap.
-- `next.config.ts` redirige les adresses de l'ancien site déclarées sur Google Play (`/politique-confidentialite.html`, `/contact.html`) vers ces pages.
-- La suppression se fait sur demande (e-mail ou téléphone), sous 30 jours : aucun outil de suppression automatique n'existe. Textes à valider par le propriétaire avant déploiement.
-
 ## 2026-12-25 — Popup « Notes & Rappels » retiré
 
 - Demande du propriétaire : annonce retirée de `modules/changelog/entries.ts`. L'outil Notes (icône en haut) et le système d'annonces restent en place.
