@@ -24,6 +24,8 @@ export default async function AdminDeliveryPage() {
       },
       orderBy: { updatedAt: "desc" },
       include: { items: true },
+      // L'historique complet alourdissait la page sans etre affiche.
+      omit: { history: true },
     }),
     prisma.order.findMany({
       where: {
@@ -32,6 +34,8 @@ export default async function AdminDeliveryPage() {
       },
       orderBy: { updatedAt: "desc" },
       include: { items: true },
+      // L'historique complet alourdissait la page sans etre affiche.
+      omit: { history: true },
       take: 250,
     }),
     prisma.user.findMany({
@@ -59,7 +63,7 @@ export default async function AdminDeliveryPage() {
   return (
     <>
       <Topbar title="Gestion" subtitle="des livraisons" />
-      <AdminDeliveryClient 
+      <AdminDeliveryClient
         activeOrders={JSON.parse(JSON.stringify(activeOrders))}
         archivedOrders={JSON.parse(JSON.stringify(archivedOrders))}
         deliverymen={deliverymen} 

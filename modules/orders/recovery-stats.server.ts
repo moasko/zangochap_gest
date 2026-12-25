@@ -28,7 +28,10 @@ export type RecoveryRow = {
   orderId: string;
   ref: string | null;
   customerName: string;
+  customerPhone: string | null;
+  customerPhone2: string | null;
   status: string;
+  orderCommercialId: string | null;
   orderCommercialName: string | null;
   recoveryCommercialId: string | null;
   recoveryCommercialName: string;
@@ -37,12 +40,18 @@ export type RecoveryRow = {
   interventionAt: string;
   deliveredAt: string | null;
   recovered: boolean;
+  /** Encaissé si la commande est livrée, sinon 0. */
   amount: number;
+  /** Montant à encaisser, même si la commande n'est pas livrée. */
+  expected: number;
   note: string | null;
   updatedByName: string | null;
 };
 
 export type RecoveryTotal = { commercialName: string; orders: number; amount: number };
+
+/** Au-delà, les récupérations les plus anciennes ne sont pas lues : l'écran le signale. */
+export const RECOVERY_LIMIT = 5000;
 
 const DAY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -94,14 +103,17 @@ export async function loadRecoveries(filters: RecoveryFilters) {
   const rows = await prisma.orderRecovery.findMany({
     where,
     orderBy: { interventionAt: "desc" },
-    take: 5000,
+    take: RECOVERY_LIMIT,
     include: {
       order: {
         select: {
           id: true,
           ref: true,
           customerName: true,
+          customerPhone: true,
+          customerPhone2: true,
           status: true,
+          commercialId: true,
           commercialName: true,
           deliveredAt: true,
           updatedAt: true,
@@ -129,6 +141,9 @@ export async function loadRecoveries(filters: RecoveryFilters) {
       orderId: row.order.id,
       ref: row.order.ref,
       customerName: row.order.customerName,
+      customerPhone: row.order.customerPhone,
+      customerPhone2: row.order.customerPhone2,
+      orderCommercialId: row.order.commercialId,
       status: row.order.status,
       orderCommercialName: row.order.commercialName,
       recoveryCommercialId: row.commercialId,
@@ -139,6 +154,7 @@ export async function loadRecoveries(filters: RecoveryFilters) {
       deliveredAt: deliveredAt ? deliveredAt.toISOString() : null,
       recovered,
       amount: recovered ? recoveredAmount(row.order) : 0,
+      expected: recoveredAmount(row.order),
       note: row.note,
       updatedByName: row.updatedByName,
     });
@@ -159,5 +175,6 @@ export async function loadRecoveries(filters: RecoveryFilters) {
     totals: Array.from(totals.values()).sort((a, b) => b.orders - a.orders || b.amount - a.amount),
     basis,
     state,
+    truncated: rows.length === RECOVERY_LIMIT,
   };
 }

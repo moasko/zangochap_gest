@@ -9,10 +9,10 @@ const COMMUNE_NAMES = Object.keys(COMMUNES) as [string, ...string[]];
 
 export const RiderAbsenceSchema = z.object({
   id: z.string().min(1).max(40),
-  from: z.string().regex(DAY, "Date de debut invalide"),
+  from: z.string().regex(DAY, "Date de début invalide"),
   to: z.string().regex(DAY, "Date de fin invalide"),
   reason: z.string().trim().max(80).default(""),
-}).refine((absence) => absence.from <= absence.to, { message: "La fin de l'absence precede son debut" });
+}).refine((absence) => absence.from <= absence.to, { message: "La fin de l'absence précède son début" });
 
 export const RiderPlanningSchema = z.object({
   // false : le livreur n'est jamais propose a la repartition (depart, suspension...).

@@ -1,5 +1,32 @@
 # Journal de mémoire IA
 
+## 2026-12-25 — Commandes récupérées refaites (`orders/recovered`)
+
+- Page serveur réduite à la lecture ; écran `modules/orders/components/recovered/` (vues Commandes et Commerciaux), règles d'affichage pures `modules/orders/recovery-view.ts`. Période et type de date lus par le serveur, le reste filtré à l'écran et gardé dans l'adresse (`state`, `q`, `commercialId`, `orderCommercialId`, `fromStatus`, `view`). Ancien lien `state=pending` = « En cours ».
+- « En attente » est séparé en « En cours », « À relancer » (retournée, reprogrammée, repro-dispo, indisponible) et « Annulées ». Le montant récupéré et le classement ne comptent toujours que les commandes livrées.
+- `RecoveryModal` (partagée avec la liste des commandes) : confirmation dans l'écran, erreurs réseau traitées, « Retirer et relancer » enchaîne le retrait et la nouvelle saisie. Le retrait est enregistré avant la nouvelle saisie : fermer entre les deux laisse la commande sans récupération.
+- Règles, droits et actions serveur inchangés. `RecoveryRowActions.tsx` n'est plus utilisé (fichier laissé en place).
+- Vérifié sur `/dev/delivery-preview?view=recovered` (`&role=commercial`), tsc, eslint, `test-recovery-relaunch`. Non vérifié avec la vraie base.
+
+## 2026-12-25 — Planning des livreurs refait (`admin/delivery/planning`)
+
+- `PlanningClient` (vues Semaine et Communes), `PlanningDialogs` (absence d'un jour, livreurs d'une commune, planning complet), règles pures dans `helpers/week.ts`. Boutons, fenêtres et panneau repris de `admin/delivery/delivery-screen.css` et `DeliveryDialogs.tsx`.
+- Alerte « Communes sans livreur présent » : même règle que le moteur (si tous les affectés manquent, pas de repli sur les livreurs habituels). Un jour où aucun livreur planifié ne travaille n'est pas signalé.
+- Sans planning, un livreur actif est proposé tous les jours, dimanche compris : l'écran l'affiche ainsi. Le marquer absent ou l'affecter à une commune lui crée un planning du lundi au samedi (annoncé dans la fenêtre).
+- Format enregistré et actions serveur inchangés (accents des messages seulement). Affecter une commune à plusieurs livreurs enregistre un livreur après l'autre.
+- Vérifié sur `/dev/delivery-preview?view=planning` (ordinateur, tablette, mobile), tsc, eslint, `test-delivery-dispatch`. Non vérifié avec la vraie base.
+
+## 2026-12-25 — Écran Livraisons refait (`admin/delivery`)
+
+- Demande du propriétaire : écran plus simple et plus propre. Découpé en `AdminDeliveryClient` (état, actions), `DeliveryList`, `DeliveryBoard`, `DeliverySheets`, `DeliveryArchives`, `DeliveryDialogs`, règles pures dans `delivery-utils.ts`, styles `delivery-screen.css`. `admin-delivery-client.css` ne garde que les styles partagés avec les fenêtres de répartition et la page Corrections.
+- Vue, date, statut, livreur et commune sont dans l'adresse (`vue`, `date`, `statut`, `livreur`, `commune`). Raccourcis « en retard » et « sans date ». Une action groupée ne porte que sur les colis visibles.
+- « À attribuer » compte aussi les repro-dispo (ils gardent leur ancien livreur). Report possible seulement pour un colis emballé ou en livraison.
+- Fiches : un colis BJ attribué compte chez son livreur ; les autres BJ restent montrés à tous, à part, hors du total à encaisser. Le filtre de statut ne s'applique plus aux fiches. Texte client échappé dans l'export Word.
+- Archives : période propre, classées au jour réel de clôture, encaissé = `amountReceived` sinon montant attendu, livraisons partielles comprises.
+- Attribuer notifie le livreur : pas de bouton « annuler », mais un choix explicite du livreur. Retirer un livreur ne change pas le statut (texte de l'écran aligné sur le serveur).
+- `page.tsx` n'envoie plus l'historique des commandes au navigateur. Actions serveur inchangées. Non traités : `assignOrderToDeliveryman` sans verrou ; `reopenDeliveryOrder` ne ressort pas le stock d'un retour.
+- Vérifié sur `/dev/delivery-preview` (données fictives enrichies) : ordinateur, tablette, mobile, impression, Word ; tsc, eslint, `test-delivery-dispatch`. Non vérifié avec la vraie base ni une vraie session.
+
 ## 2026-12-25 — Caisse : les livraisons comptent le jour réel
 
 - Décision du propriétaire : l'argent compte le jour où la livraison est validée (`deliveredAt`), plus le jour prévu (`deliveryDate`). Règle dans `modules/accounting/delivery-day.ts`, test `scripts/test-accounting-day.mjs`.

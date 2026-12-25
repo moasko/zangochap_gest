@@ -1,0 +1,82 @@
+/* Commandes recuperees. Boutons, onglets, panneau et fenetres viennent de delivery-screen.css (dl-*). */
+.rec .dl-card { container-type: inline-size; }
+.rec [aria-busy="true"] { opacity: .55; }
+.rec small { color: var(--brown-soft); font-size: 12px; font-weight: 500; }
+.rec-summary { margin-bottom: 16px; }
+.rec-summary h2 { color: var(--ink); font-family: var(--font-display); font-size: 21px; font-weight: 600; line-height: 1.25; }
+.rec-summary p { display: flex; align-items: center; gap: 4px 20px; flex-wrap: wrap; margin-top: 4px; color: var(--brown-soft); font-size: 14px; }
+.rec-summary b { color: var(--green); font-weight: 600; }
+.rec-alert { min-height: 28px; padding: 0; display: inline-flex; align-items: center; gap: 6px; border: 0; background: none; color: var(--red); font-size: 14px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.rec-period { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
+.rec-range { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; font-size: 13px; }
+.rec-range label { display: inline-flex; align-items: center; gap: 8px; color: var(--brown); font-weight: 600; }
+.rec-range input { min-height: 38px; min-width: 0; padding: 0 10px; border: 1px solid var(--line-2); border-radius: 8px; background: white; color: var(--ink); font-family: inherit; font-size: 14px; }
+.rec p.rec-hint { margin-bottom: 14px; font-size: 13px; }
+.rec p.rec-hint:not(.dl-notice) { color: var(--brown-soft); }
+.dl-result.is-progress { background: var(--blue-soft); color: var(--blue); }
+
+/* ---------- Liste ---------- */
+.rec-row {
+  display: grid; align-items: center; gap: 4px 18px; padding: 12px 16px; border-bottom: 1px solid var(--line); font-size: 13px;
+  grid-template-columns: minmax(118px, .9fr) minmax(150px, 1.7fr) minmax(150px, 1.2fr) 128px 100px 16px;
+}
+.rec-row > * { min-width: 0; }
+li.rec-row { cursor: pointer; transition: background .12s; }
+li.rec-row:hover { background: var(--cream); }
+.rec-head { padding-block: 9px; background: var(--cream); color: var(--brown-soft); font-size: 12px; font-weight: 600; }
+.rec-head span:nth-child(5) { text-align: right; }
+.rec-ref, .rec-client, .rec-outcome { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; }
+.rec-ref .dl-link { max-width: 100%; }
+.rec-client strong, .rec-by strong { max-width: 100%; font-size: 14px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rec-client .rec-note { overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere; }
+.rec-by { display: flex; align-items: center; gap: 10px; }
+.rec-by span { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.rec-amount { text-align: right; font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.rec-amount.is-pending { color: var(--brown-soft); font-weight: 500; }
+.rec-chevron { color: var(--line-2); }
+.rec-author { color: var(--brown-soft); font-size: 13px; }
+
+/* ---------- Commerciaux ---------- */
+.rec-scores { list-style: none; margin: 0; padding: 0; }
+.rec-scores button { width: 100%; min-height: 68px; padding: 11px 16px; display: flex; align-items: center; gap: 14px; border: 0; border-bottom: 1px solid var(--line); background: none; color: var(--ink); text-align: left; font-size: 14px; }
+.rec-scores button:hover { background: var(--cream); }
+.rec-scores strong { font-weight: 600; }
+.rec-rank { width: 20px; color: var(--brown-soft); font-weight: 600; text-align: center; font-variant-numeric: tabular-nums; }
+.rec-score-name { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.rec-score-name .dl-load { max-width: 340px; }
+.rec-score-name .dl-load span { background: var(--green); }
+.rec-score-total { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+/* La fenetre est partagee avec l'ecran Commandes. */
+.rec-modal .dl-field :is(select, textarea) { width: 100%; }
+.rec-modal .dl-field select { min-height: 42px; padding: 0 12px; border: 1px solid var(--line-2); border-radius: 8px; background: white; color: var(--ink); font-family: inherit; font-size: 14px; }
+.rec-modal .dl-field :disabled { background: var(--cream); color: var(--brown-soft); }
+.rec-modal-error { color: var(--red); font-size: 14px; font-weight: 600; }
+.rec-modal-dates { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; }
+
+@container (max-width: 780px) {
+  .rec-head { display: none; }
+  .rec-row { grid-template-columns: minmax(0, 1fr) auto; gap: 8px 14px; padding: 14px; }
+  .rec-client { grid-area: 1 / 1; }
+  .rec-outcome { grid-area: 1 / 2; align-items: flex-end; align-self: start; }
+  .rec-ref { grid-area: 2 / 1; }
+  .rec-ref .dl-link { font-size: 13px; }
+  .rec-amount { grid-area: 2 / 2; align-self: start; }
+  .rec-by { grid-area: 3 / 1 / 4 / 3; }
+  .rec-by .dl-avatar { width: 26px; height: 26px; font-size: 10px; }
+  .rec-by span { flex-direction: row; align-items: baseline; gap: 7px; }
+  .rec-by strong { font-size: 13px; }
+  .rec-row .rec-chevron { display: none; }
+}
+@media (max-width: 760px) {
+  .rec-summary p { gap: 2px 16px; }
+  .rec-period .dl-quick { width: calc(100% + 24px); }
+  .rec-period .dl-select { width: 100%; max-width: none; min-height: 44px; }
+  .rec-range { display: grid; grid-template-columns: 1fr 1fr; }
+  .rec-range label { flex-direction: column; align-items: stretch; gap: 5px; }
+  .rec-range input { width: 100%; min-height: 44px; font-size: 16px; }
+  .rec-range .dl-btn { grid-column: 1 / -1; min-height: 44px; }
+  .rec .dl-filters .dl-select { max-width: none; }
+  .rec-rank { width: 14px; }
+  .rec-scores button { gap: 10px; padding-inline: 12px; }
+}

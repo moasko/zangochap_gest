@@ -26,10 +26,10 @@ interface DeliveryDispatchAuditModalProps {
 }
 
 const PROBLEMS: { key: Correction["problem"]; title: string; hint: string }[] = [
-  { key: "absent", title: "Livreur absent", hint: "Le livreur n'est pas present ce jour d'apres le planning." },
+  { key: "absent", title: "Livreur absent", hint: "Le livreur n'est pas présent ce jour d'après le planning." },
   { key: "hors_zone", title: "Hors zone", hint: "Le colis est chez un livreur qui ne livre pas cette commune." },
   { key: "plafond", title: "Au-dessus du plafond", hint: "Le livreur a plus de colis que son plafond." },
-  { key: "alternance", title: "Alternance desequilibree", hint: "Dans la commune, un livreur a 2 colis ou plus que l'autre." },
+  { key: "alternance", title: "Alternance déséquilibrée", hint: "Dans la commune, un livreur a 2 colis ou plus que l'autre." },
 ];
 
 // Valeur du select pour « retirer le livreur » (colis remis sans livreur).
@@ -58,7 +58,7 @@ export default function DeliveryDispatchAuditModal({ date, onClose, onApplied, a
         setPicked(new Set(next.corrections.filter((item) => item.toRiderId).map((item) => item.orderId)));
       } catch (e: unknown) {
         if (reloadOnStaleServerAction(e)) return;
-        setError(e instanceof Error ? e.message : "Erreur de controle");
+        setError(e instanceof Error ? e.message : "Erreur de contrôle");
       }
     });
   }, [date, getAudit]);
@@ -107,10 +107,10 @@ export default function DeliveryDispatchAuditModal({ date, onClose, onApplied, a
       isOpen
       xl
       onClose={busy ? () => undefined : onClose}
-      title={`Controle de la repartition du ${date.split("-").reverse().join("/")}`}
+      title={`Contrôle de la répartition du ${date.split("-").reverse().join("/")}`}
       footer={result ? (
         <>
-          <button className="btn-secondary" onClick={() => { setResult(null); load(); }}>Controler a nouveau</button>
+          <button className="btn-secondary" onClick={() => { setResult(null); load(); }}>Contrôler à nouveau</button>
           <button className="btn-orange" onClick={onClose}>Fermer</button>
         </>
       ) : (
@@ -127,7 +127,7 @@ export default function DeliveryDispatchAuditModal({ date, onClose, onApplied, a
 
         {result ? (
           <div className="dispatch-result">
-            <p><Check size={16} /> <strong>{result.correctedCount}</strong> colis corrige(s).</p>
+            <p><Check size={16} /> <strong>{result.correctedCount}</strong> colis corrigé(s).</p>
             {result.skipped.length > 0 && (
               <>
                 <p className="dispatch-muted">{result.skipped.length} colis non corrige(s) :</p>
@@ -138,27 +138,27 @@ export default function DeliveryDispatchAuditModal({ date, onClose, onApplied, a
             )}
           </div>
         ) : !audit ? (
-          <p className="dispatch-muted">{isLoading ? "Controle en cours..." : "Aucun resultat."}</p>
+          <p className="dispatch-muted">{isLoading ? "Contrôle en cours..." : "Aucun résultat."}</p>
         ) : (
           <>
             <div className="auto-preview-head dispatch-head">
-              <div><span className="summary-label">Colis controles</span><strong>{audit.checkedCount}</strong></div>
-              <div><span className="summary-label">A corriger</span><strong>{audit.corrections.length}</strong></div>
-              <div><span className="summary-label">Selectionnes</span><strong>{ready.length}</strong></div>
-              <div><span className="summary-label">Livreurs presents</span><strong>{presentRiders.length}</strong></div>
+              <div><span className="summary-label">Colis contrôlés</span><strong>{audit.checkedCount}</strong></div>
+              <div><span className="summary-label">À corriger</span><strong>{audit.corrections.length}</strong></div>
+              <div><span className="summary-label">Sélectionnés</span><strong>{ready.length}</strong></div>
+              <div><span className="summary-label">Livreurs présents</span><strong>{presentRiders.length}</strong></div>
             </div>
 
             <div className="dispatch-settings-row audit-toolbar">
               <p className="dispatch-muted">
-                Meme regle que la repartition : livreurs de la commune (planning, sinon habituels), en alternance.
-                A faire de preference avant le depart des livreurs.
+                Même règle que la répartition : livreurs de la commune (planning, sinon habituels), en alternance.
+                À faire de préférence avant le départ des livreurs.
               </p>
               <Link href="/zangochap-manager/admin/delivery/planning" className="dispatch-planning-link">Modifier le planning</Link>
               <button className="btn-secondary" onClick={load} disabled={busy}><RefreshCw size={14} /> Actualiser</button>
             </div>
 
             {sections.length === 0 && (
-              <div className="audit-ok"><ShieldCheck size={18} /> Repartition conforme : aucun colis a corriger.</div>
+              <div className="audit-ok"><ShieldCheck size={18} /> Répartition conforme : aucun colis à corriger.</div>
             )}
 
             {sections.map((section) => (
@@ -196,7 +196,7 @@ export default function DeliveryDispatchAuditModal({ date, onClose, onApplied, a
                           ? "Sans livreur"
                           : targets[item.orderId]
                             ? riderName.get(targets[item.orderId]) || "?"
-                            : "A choisir"}
+                            : "À choisir"}
                       </span>
                     </span>
                     <select
@@ -212,7 +212,7 @@ export default function DeliveryDispatchAuditModal({ date, onClose, onApplied, a
                       <option value="">Choisir...</option>
                       {presentRiders.filter((rider) => rider.id !== item.fromRiderId).map((rider) => (
                         <option key={rider.id} value={rider.id}>
-                          {rider.name}{rider.id === item.toRiderId ? " (propose)" : ""}
+                          {rider.name}{rider.id === item.toRiderId ? " (proposé)" : ""}
                         </option>
                       ))}
                       <option value={UNASSIGN}>Retirer le livreur</option>

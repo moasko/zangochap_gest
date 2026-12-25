@@ -21,6 +21,9 @@ export default function PlanningDemo() {
       ? { inDispatch: true, workDays: DEFAULT_WORK_DAYS, absences: [], fixedCommunes: r.communes, capacity: r.capacity ?? null }
       : null;
     const recentlyActive = r.recent > 0;
+    // Cas a voir : une commune sans livreur demain, une longue absence, un jour de repos.
+    if (planning && r.id === "fatou") planning.absences = [{ id: "a1", from: tomorrow, to: dayKey(4), reason: "Congé" }, { id: "a0", from: dayKey(-9), to: dayKey(-8), reason: "Malade" }];
+    if (planning && r.id === "moussa") planning.workDays = [1, 2, 4, 5, 6];
     return {
       id: r.id, name: r.name, phone: null, recentCount: Math.round(r.recent / 2), lastDelivery: recentlyActive ? today : null,
       recentlyActive, planning,
@@ -37,7 +40,7 @@ export default function PlanningDemo() {
           const parsed = RiderPlanningSchema.safeParse(input);
           return parsed.success
             ? { success: true as const, planning: parsed.data }
-            : { success: false as const, error: parsed.error.issues[0]?.message || "Donnees invalides" };
+            : { success: false as const, error: parsed.error.issues[0]?.message || "Données invalides" };
         },
         reset: async () => ({ success: true as const }),
         setAuto: async (enabled) => ({ success: true as const, enabled }),

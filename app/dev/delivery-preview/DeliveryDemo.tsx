@@ -16,6 +16,7 @@ type DemoOrder = {
   deliverymanId: string | null; deliverymanName: string | null; status: string; type: string | null;
   settlementId: string | null; depositVerificationStatus: string | null; updatedAt: string; createdAt: string;
   items: { name: string; size: string; color: string; qty: number }[];
+  deliveryNote?: string; lastDeliveryAttemptReason?: string | null; deliveredAt?: string | null; amountReceived?: number | null;
 };
 
 export const DEMO_RIDERS = [
@@ -30,9 +31,11 @@ export const DEMO_RIDERS = [
   { id: "old2", name: "Ancien compte 2", communes: [], recent: 0 },
 ];
 
+// Meme jour par defaut que l'ecran : demain, ou lundi si demain est un dimanche.
 function tomorrowKey() {
   const d = new Date();
   d.setUTCDate(d.getUTCDate() + 1);
+  if (d.getUTCDay() === 0) d.setUTCDate(d.getUTCDate() + 1);
   return d.toISOString().slice(0, 10);
 }
 
@@ -62,11 +65,41 @@ function buildOrders(day: string): DemoOrder[] {
   // Mauvais partage volontaire (pour le controle) : Cocody chez le livreur de Yopougon.
   for (let i = 0; i < 2; i++) add("Cocody", "ON_DELIVERY", "ibrahim");
   for (let i = 0; i < 3; i++) add("Plateau", "CONFIRMED", null);
+  // Cas limites : retard, sans date, sans telephone, report, colis BJ partages, saisie libre, montant eleve.
+  const past = new Date();
+  past.setUTCDate(past.getUTCDate() - 3);
+  const late = `${past.toISOString().slice(0, 10)}T00:00:00.000Z`;
+  for (let i = 0; i < 3; i++) add("Treichville", "ON_DELIVERY", i ? "koffi" : null, { deliveryDate: late });
+  add("Yopougon", "CONFIRMED", null, { deliveryDate: null });
+  add("yopougon", "PACKED", null, { customerPhone: "", customerName: "Client <b>fictif</b> au nom particulierement long pour la colonne" });
+  add("Marcory", "REPRO_DISPO", "koffi", { type: "Repro-dispo", lastDeliveryAttemptReason: "Client indisponible", deliveryNote: "Appeler avant 10 h, portail bleu" });
+  add("Abidjan BJ", "PACKED", null, { ref: "BJ-901", total: 9000 });
+  add("Abidjan BJ", "ON_DELIVERY", "yao", { ref: "BJ-902", total: 9000 });
+  add("Cocody", "PACKED", "fatou", { total: 145000, discount: 5000 });
   return orders;
+}
+
+function buildArchives(): DemoOrder[] {
+  const statuses = ["DELIVERED", "DELIVERED", "PARTIALLY_DELIVERED", "RETURNED", "DELIVERED", "CANCELLED"];
+  return Array.from({ length: 24 }, (_, i) => {
+    const closed = new Date();
+    closed.setUTCDate(closed.getUTCDate() - Math.floor(i / 6) * 3);
+    const status = statuses[i % statuses.length];
+    const rider = DEMO_RIDERS[i % 7];
+    return {
+      id: `archive-${i}`, ref: `ZC-${3900 + i}`, customerName: `Client archive ${i + 1}`, customerPhone: "0100000000", customerLocation: "Quartier 2",
+      commune: rider.communes[0], total: 15000 + i * 500, discount: i % 4 === 0 ? 1000 : 0, deliveryFee: 1500, deliveryDate: closed.toISOString(),
+      deliveredAt: status.includes("DELIVERED") ? closed.toISOString() : null, amountReceived: status === "PARTIALLY_DELIVERED" ? 8000 : null,
+      deliverymanId: rider.id, deliverymanName: rider.name, status, type: null, settlementId: i === 1 ? "reglement" : null, depositVerificationStatus: null,
+      lastDeliveryAttemptReason: status === "RETURNED" ? "Client injoignable" : null, updatedAt: closed.toISOString(), createdAt: closed.toISOString(),
+      items: [{ name: "Article fictif", size: "M", color: "Noir", qty: 1 }],
+    };
+  });
 }
 
 export default function DeliveryDemo() {
   const day = useMemo(tomorrowKey, []);
+  const archives = useMemo(buildArchives, []);
   const [orders, setOrders] = useState<DemoOrder[]>(() => buildOrders(day));
   // Actions stables (la fenetre de repartition depend de leur identite) lisant l etat courant.
   const ordersRef = useRef(orders);
@@ -81,7 +114,7 @@ export default function DeliveryDemo() {
         ...o,
         deliverymanId: rider?.id ?? null,
         deliverymanName: rider?.name ?? null,
-        status: rider && o.status === "PACKED" ? "ON_DELIVERY" : o.status,
+        status: rider && (o.status === "PACKED" || o.status === "REPRO_DISPO") ? "ON_DELIVERY" : o.status,
         updatedAt: new Date().toISOString(),
       }
       : o)));
@@ -173,7 +206,7 @@ export default function DeliveryDemo() {
   return (
     <AdminDeliveryClient
       activeOrders={orders}
-      archivedOrders={[]}
+      archivedOrders={archives}
       deliverymen={deliverymen}
       demoActions={{
         assign: async (orderId, riderId) => { setRider([orderId], riderId === "unassigned" ? null : riderId); return { success: true }; },
