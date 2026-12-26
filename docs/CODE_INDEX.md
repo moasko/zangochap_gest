@@ -4,7 +4,7 @@
 > Format : `fichier` (lignes) [server|client] — symboles exportés `nom:ligne`. Les lignes sont indicatives : confirmer avec Grep avant édition.
 > Gros fichiers (≥ 1500 lignes) : plan interne (**composant**, handler, «SECTION JSX») ; lire uniquement la plage utile (Read offset/limit).
 > CSS, SQL, JSON, Markdown, `public/`, `scratch/` exclus. Contexte métier : `docs/PROJECT_MAP.md`.
-480 fichiers de code, 91095 lignes.
+476 fichiers de code, 91600 lignes.
 
 
 ## ./
@@ -357,13 +357,9 @@
 
 ## app/zangochap-manager/admin/delivery/
 
-- `AdminDeliveryClient.tsx` (460) [client] — AdminDeliveryClient:63
-- `DeliveryArchives.tsx` (107) [client] — DeliveryArchives:23
-- `DeliveryBoard.tsx` (97) [client] — UNASSIGNED:8, DeliveryBoard:16
+- `AdminDeliveryClient.tsx` (1496) [client] — AdminDeliveryClient:127
 - `DeliveryDialogs.tsx` (278) [client] — useDialogKeys:16, RiderPicker:32, ConfirmDialog:119, RescheduleDialog:139, ReopenDialog:177, OrderDrawer:207
-- `DeliveryList.tsx` (166) [client] — GroupCheckbox:15, DeliveryList:109
-- `DeliverySheets.tsx` (167) [client] — DeliverySheets:55
-- `delivery-utils.ts` (311) — Deliveryman:4, DeliveryAdminItem:12, DeliveryAdminOrder:14, ViewMode:43, StatusFilter:44, Period:47, NO_COMMUNE:57, STATUS_TABS:59, plural:68, dateKey:72, parseKey:77, shiftKey:81, nextDeliveryKey:88, orderDay:95, longDay:99, shortDay:103, relativeDay:107, isLate:115, matchesPeriod:120, periodLabel:127, orderAmount:136, sumAmount:139, canAssign:141, needsRider:144, isUnpacked:146, canReschedule:149, canAutoDispatch:152, communeOf:155, getChecks:158, matchesStatus:171, matchesSearch:183, CommuneGroup:193, groupByCommune:196, closedDay:215, collectedAmount:222, DeliverySheet:229, buildSheets:242, shortRef:260, buildWordDocument:284
+- `delivery-utils.ts` (311) — Deliveryman:4, DeliveryAdminItem:12, DeliveryAdminOrder:14, ViewMode:43, StatusFilter:44, Period:47, NO_COMMUNE:57, STATUS_TABS:59, plural:68, dateKey:72, parseKey:77, shiftKey:81, nextDeliveryKey:88, orderDay:95, longDay:99, shortDay:103, relativeDay:107, isLate:115, matchesPeriod:120, periodLabel:127, orderAmount:136, sumAmount:139, canAssign:141, needsRider:144, isUnpacked:146, canReschedule:149, canAutoDispatch:152, communeOf:155, getChecks:158, matchesStatus:171, matchesSearch:183, CommuneGroup:193, groupByCommune:196, closedDay:215, collectedAmount:222, DeliverySheet:229, buildSheets:242, shortRef:260, escapeHtml:262, buildWordDocument:284
 - `page.tsx` (74) — dynamic:8, AdminDeliveryPage:12
 
 ## app/zangochap-manager/admin/delivery-sheet/
@@ -933,7 +929,7 @@
 
 - `NonPackedItem.tsx` (156) [client] — NonPackedItem:41
 - `NonPackedModal.tsx` (333) [client] — NonPackedModal:182
-- `RecoveryModal.tsx` (262) [client] — RecoveryModalActions:24, RecoveryModal:48
+- `RecoveryModal.tsx` (268) [client] — RecoveryModalActions:24, RecoveryModal:48
 - `RecoveryRowActions.tsx` (63) [client] — RecoveryRowActions:21
 - `ReminderMotif.tsx` (107) [client] — ReminderMotif:79
 - `SatisfactionModal.tsx` (217) [client] — SatisfactionModal:21
