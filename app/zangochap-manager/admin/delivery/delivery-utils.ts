@@ -259,7 +259,7 @@ export function buildSheets(orders: DeliveryAdminOrder[], deliverymen: Deliverym
 
 export const shortRef = (ref: string | null | undefined) => ref?.split("-").pop() || "—";
 
-const escapeHtml = (value: unknown) =>
+export const escapeHtml = (value: unknown) =>
   String(value ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
 function wordTable(orders: DeliveryAdminOrder[], startIndex: number) {

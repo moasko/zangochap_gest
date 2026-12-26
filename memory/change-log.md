@@ -1,5 +1,12 @@
 # Journal de mémoire IA
 
+## 2026-12-26 — Écran Livraisons : retour à l'ancienne interface
+
+- Demande du client : il préfère l'interface d'avant le 25/12 sur `admin/delivery`. `AdminDeliveryClient.tsx` et `admin-delivery-client.css` repris du commit `d90c891` ; `DeliveryList`, `DeliveryBoard`, `DeliverySheets`, `DeliveryArchives` supprimés (dans l'historique : `f9d4ecb`). Planning, Commandes récupérées et Corrections ne changent pas.
+- Calculs corrigés le 25/12 gardés (`delivery-utils.ts`) : colis BJ partagés hors du total à encaisser, texte client échappé dans Word, archives au jour réel de clôture avec le montant reçu, report réservé aux colis emballés ou en livraison, recherche par téléphone.
+- `delivery-screen.css`, `DeliveryDialogs.tsx` et `delivery-utils.ts` restent utilisés par d'autres pages : ne pas les supprimer.
+- Disparus avec la nouvelle interface : raccourcis « en retard » et « sans date », vue et filtres dans l'adresse.
+
 ## 2026-12-25 — Commandes récupérées refaites (`orders/recovered`)
 
 - Page serveur réduite à la lecture ; écran `modules/orders/components/recovered/` (vues Commandes et Commerciaux), règles d'affichage pures `modules/orders/recovery-view.ts`. Période et type de date lus par le serveur, le reste filtré à l'écran et gardé dans l'adresse (`state`, `q`, `commercialId`, `orderCommercialId`, `fromStatus`, `view`). Ancien lien `state=pending` = « En cours ».
