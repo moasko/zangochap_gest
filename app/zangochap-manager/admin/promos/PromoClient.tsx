@@ -36,7 +36,7 @@ export default function PromoClient({
       <div className="flex justify-between items-end mb-8">
         <div>
           <h1 className="text-[24px] font-bold text-[#1A1614] mb-1">Promotions & Remises</h1>
-          <p className="text-[13px] text-[#888]">Gérez vos codes promos et remises automatiques.</p>
+          <p className="text-[13px] text-[#888]">Valables uniquement sur le site et l&apos;application mobile, jamais sur les commandes créées par les commerciaux.</p>
         </div>
         <button className="btn-orange" onClick={() => setShowNew(true)} style={{ gap: 8, height: 44, padding: '0 24px' }}>
           <Plus size={18} /> Créer une remise

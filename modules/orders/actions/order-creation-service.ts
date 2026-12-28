@@ -71,6 +71,10 @@ type ProcessedItem = Omit<OrderCreationInput["items"][number], "productId" | "va
 export async function createOrderWithContext(data: OrderCreationInput, session: Awaited<ReturnType<typeof getSession>>, transaction?: Prisma.TransactionClient) {
   const database = transaction ?? prisma;
   const isWebOrder = data.source === 'public';
+  // Codes promo reserves au site et a l'application (demande du proprietaire) :
+  // une commande saisie par le personnel n'en recoit jamais, ni la remise qui va avec.
+  const promoCode = isWebOrder ? data.promoCode : undefined;
+  const discount = !isWebOrder && data.promoCode ? 0 : Number(data.discount || 0);
 
   if (!isWebOrder && !session) {
     throw new Error("Votre session n'est plus valide. Veuillez vous reconnecter avant de créer la commande.");
@@ -238,9 +242,9 @@ export async function createOrderWithContext(data: OrderCreationInput, session: 
 
   // Validate promo code & inject GIFT products if necessary
   processedItems.forEach(item => delete item._officialPromoGift);
-  if (data.promoCode) {
+  if (promoCode) {
     const promo = await database.promoCode.findUnique({
-      where: { code: data.promoCode },
+      where: { code: promoCode },
       include: {
         products: { select: { id: true } },
         categories: { select: { id: true } }
@@ -430,8 +434,8 @@ export async function createOrderWithContext(data: OrderCreationInput, session: 
             commercialId: isWebOrder ? (assignedCommercial?.id || null) : (session?.id || null),
             commercialName: isWebOrder ? (assignedCommercial?.name || "Site Web") : (session?.name || null),
             deliveryDate: parsedDeliveryDate,
-            promoCode: data.promoCode,
-            discount: Number(data.discount || 0),
+            promoCode,
+            discount,
             notes: data.notes,
             type: data.type,
             confirmedAt: status === 'CONFIRMED' ? new Date() : null,
@@ -532,11 +536,11 @@ export async function createOrderWithContext(data: OrderCreationInput, session: 
   if (!order) throw new Error("Échec de création de la commande après plusieurs tentatives.");
 
   // Record promo usage if applicable
-  if (data.promoCode) {
+  if (promoCode) {
     try {
       await database.promoUsage.create({
         data: {
-          promoCode: data.promoCode,
+          promoCode,
           orderId: order.id,
           customerName: data.customerName,
           customerPhone: data.customerPhone,

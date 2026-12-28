@@ -443,4 +443,30 @@ for (const [code, expected] of Object.entries(technicalCases)) {
   assert.match(message, expected);
   assert.ok(!message.includes("private-client-data"));
 }
+
+// Codes promo : site et application seulement, jamais une commande saisie par le personnel.
+{
+reset();
+const usages = [];
+database.promoCode = { findUnique: async ({ where }) => ({ code: where.code, isActive: true, startDate: null, endDate: null, maxGlobalUses: null, rule: "UNLIMITED", type: "PERCENT", value: 20, giftProductId: null, products: [], categories: [] }) };
+database.promoUsage = { create: async ({ data }) => { usages.push(data); return data; } };
+const sale = { ...payload, type: undefined, exchangeReason: undefined };
+const oldTab = await orders.createOrder({ ...sale, promoCode: "PROMO", discount: 400 });
+assert.match(oldTab.error, /réservés au site/);
+assert.equal(store.orders.length, 1, "Une commande du personnel avec code promo n'est pas créée");
+const staffSale = await orders.createOrder(sale);
+assert.equal(staffSale.order.discount, 0);
+assert.equal(staffSale.order.promoCode, undefined);
+const forced = await creation.createOrderWithContext({ ...sale, promoCode: "PROMO", discount: 400 }, session);
+assert.equal(forced.order.discount, 0, "Le service retire la remise même si un autre chemin l'envoie");
+assert.equal(forced.order.promoCode, undefined);
+assert.equal(usages.length, 0);
+const web = await orders.createPublicOrder({ ...sale, promoCode: "PROMO", discount: 400 });
+assert.equal(web.success, true, web.error);
+assert.equal(web.order.discount, 400, "Le site garde sa remise");
+assert.equal(web.order.promoCode, "PROMO");
+assert.equal(usages.length, 1);
+}
+console.log("PASS: promo codes apply to public orders only; staff orders never get a code or its discount.");
+
 console.log("PASS: 16 business failure scenarios, invalid/missing request IDs and 13 technical classifications; failures preserve pending requests and do not create exchanges.");
