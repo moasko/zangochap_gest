@@ -4,7 +4,7 @@
 > Format : `fichier` (lignes) [server|client] — symboles exportés `nom:ligne`. Les lignes sont indicatives : confirmer avec Grep avant édition.
 > Gros fichiers (≥ 1500 lignes) : plan interne (**composant**, handler, «SECTION JSX») ; lire uniquement la plage utile (Read offset/limit).
 > CSS, SQL, JSON, Markdown, `public/`, `scratch/` exclus. Contexte métier : `docs/PROJECT_MAP.md`.
-476 fichiers de code, 91600 lignes.
+476 fichiers de code, 91567 lignes.
 
 
 ## ./
@@ -899,8 +899,8 @@
 - `dispatch-context.ts` (105) — DISPATCH_HISTORY_DAYS:12, DISPATCH_PRESENCE_DAYS:13, DISPATCH_LOAD_STATUSES:15, parseDispatchDay:17, DispatchContext:26, loadDispatchContext:39
 - `exchange-actions.ts` (208) [server] — getExchangeRequests:37, requestOrderExchange:56, reviewOrderExchange:107
 - `index.ts` (212) [server] — getExchangeRequests:8, getExchangeRequestsForUi:9, reviewOrderExchange:16, reviewOrderExchangeForUi:18, getReprogrammingRequests:37, reviewOrderReprogramming:41, generateUniqueRef:47, getOrCreateDefaultWarehouse:51, getOrder:55, createOrder:59, createPublicOrder:63, deleteOrder:67, updateOrderDetails:71, addOrderHistoryEntry:75, duplicateOrder:79, duplicateOrderForUi:84, reprogramOrder:95, takeToProcessOrder:99, reassignOrderLead:103, updateRoundRobinActiveCommercials:107, updateOrderStatus:111, reopenDeliveryOrder:115, markPartialDelivery:119, assignOrderToDeliveryman:129, bulkAssignOrders:133, autoAssignDeliveryOrders:137, getDeliveryDispatchPlan:141, applyDeliveryDispatchPlan:145, getDeliveryDispatchAudit:152, applyDeliveryDispatchCorrections:156, getPendingSettlements:160, getSettlementHistory:164, createSettlement:168, getSettlementStats:177, getRiderSettlementStats:181, getDeliverySettlementDashboard:185, toggleCommercialContacted:189, getSidebarCounts:193, getDashboardStats:197, getPerformanceStats:201, getUserPerformanceDetails:205, getStockHistory:209
-- `order-actions.ts` (676) [server] — getOrder:61, createOrder:74, createPublicOrder:95, deleteOrder:108, updateOrderDetails:168, addOrderHistoryEntry:426, takeToProcessOrder:438, duplicateOrder:521, reprogramOrder:553, reassignOrderLead:595, updateRoundRobinActiveCommercials:633
-- `order-creation-service.ts` (668) — OrderCreationInput:23, createOrderWithContext:71
+- `order-actions.ts` (680) [server] — getOrder:61, createOrder:74, createPublicOrder:99, deleteOrder:112, updateOrderDetails:172, addOrderHistoryEntry:430, takeToProcessOrder:442, duplicateOrder:525, reprogramOrder:557, reassignOrderLead:599, updateRoundRobinActiveCommercials:637
+- `order-creation-service.ts` (672) — OrderCreationInput:23, createOrderWithContext:71
 - `public-checkout.ts` (167) — PublicCheckoutInput:34, CheckoutQuote:60, PublicCheckoutResult:66, buildPublicOrder:70
 - `queries.ts` (462) — NonPackedOrdersPeriod:28, ORDERS_PAGE_SIZE:30, buildOrdersWhere:41, getOrdersListData:90, getOrdersStaffData:150, getToProcessOrders:168, getNonPackedOrdersData:278, getNewOrderPageData:368, getRoundRobinState:398, getNextRoundRobinCommercial:418
 - `recovery-actions.ts` (387) [server] — RecoveryInfo:36, RecoveryCommercial:47, RecoveryInput:49, getOrderRecovery:138, saveOrderRecovery:254, clearOrderRecovery:365
@@ -918,7 +918,7 @@
 - `DeliveryDispatchModal.tsx` (383) [client] — DispatchActions:16, DeliveryDispatchModal:38
 - `ExchangePendingReminder.tsx` (69) [client] — ExchangePendingReminder:9
 - `ExchangeRequestsClient.tsx` (120) [client] — ExchangeRequestsClient:15
-- `NewOrderClient.tsx` (1385) [client] — NewOrderClient:34
+- `NewOrderClient.tsx` (1321) [client] — NewOrderClient:33
 - `NonPackedClient.tsx` (557) [client] — NonPackedClient:46
 - `OrdersClient.tsx` (10116) [client] — OrdersClient:208
   - plan interne : goToPage:727, handleStatusChange:789, handleReproDispo:796, handleReprogram:803, handleDuplicate:821, handleUpdateDetails:848, handleDelete:855, handleAssign:864, handleWhatsApp:871, handlePrintReceipt:1285, handleDownloadPDF:4651, «SEARCH BAR»:5817, «FILTERS»:5861, «TABLE»:6024, «PAGINATION»:6338, «ORDER DETAIL MODAL»:6443, **TypeBadge**:6866, **OrderDetailModal**:6927, handleSave:7027, findPhone:7049, «LIFE CYCLE PROGRESS»:7383, **StaffRow**:8104, **OrderFormModal**:8168, getDefaultDeliveryDate:8192, buildConfirmData:8272, addItemWithVariant:8406, removeItem:8445, toggleItemGift:8452, updateItemQty:8476, getVariantStock:8486, «LEFT PANEL: CLIENT INFO»:8593, «MIDDLE PANEL: PRODUCT CATALOG»:8929, «RIGHT PANEL: CART RECAP»:9238, «VARIANT SELECTOR MODAL»:10096
@@ -1038,7 +1038,7 @@
 - `test-exchange-reminder.mjs` (47)
 - `test-expedition-day.cjs` (27)
 - `test-mobile-api.mjs` (124)
-- `test-order-exchanges.mjs` (447)
+- `test-order-exchanges.mjs` (470)
 - `test-order-reprogramming.mjs` (3)
 - `test-recovery-relaunch.mjs` (186)
 - `test-rider-alerts.mjs` (63)

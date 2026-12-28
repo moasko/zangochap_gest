@@ -1,5 +1,11 @@
 # Journal de mémoire IA
 
+## 2026-12-28 — Codes promo : site et application seulement
+
+- Demande du propriétaire : une commande créée par le personnel (nouvelle vente, duplication, échange, reprogrammation) ne reçoit plus aucun code promo ni remise automatique.
+- `NewOrderClient.tsx` ne cherche plus de remise automatique. Côté serveur, `createOrder` refuse un code promo (page restée ouverte) et `createOrderWithContext` le retire, avec sa remise, si la commande n'est pas `source: public`. Site (`public-checkout.ts`) et application (`mobile-api/orders.ts`) inchangés ; leur remise reste quand le call center confirme la commande.
+- Contrôle : fin de `scripts/test-order-exchanges.mjs`. Les commandes déjà créées ne sont pas modifiées.
+
 ## 2026-12-26 — Écran Livraisons : retour à l'ancienne interface
 
 - Demande du client : il préfère l'interface d'avant le 25/12 sur `admin/delivery`. `AdminDeliveryClient.tsx` et `admin-delivery-client.css` repris du commit `d90c891` ; `DeliveryList`, `DeliveryBoard`, `DeliverySheets`, `DeliveryArchives` supprimés (dans l'historique : `f9d4ecb`). Planning, Commandes récupérées et Corrections ne changent pas.

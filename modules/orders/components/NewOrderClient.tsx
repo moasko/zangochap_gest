@@ -4,11 +4,10 @@ import React, { useState, useMemo, useCallback, useTransition, useEffect, useRef
 import { createPortal } from "react-dom";
 import { useToast } from "@/components/Toast";
 import { createOrder, getOrder } from "@/modules/orders/actions";
-import { getAutomaticDiscountAction } from "@/modules/products/actions";
 import { COMMUNES, formatPrice, DELIVERY_FEES } from "@/lib/constants";
 import { getCustomers } from "@/modules/crm/actions";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Search, X, ShoppingCart, User, Plus, Minus, Trash2, Filter, RotateCcw, Info, Check, Maximize, Sparkles, RotateCw, Package, ArrowLeft, Tag, ChevronRight, ChevronLeft, Zap } from "lucide-react";
+import { Search, X, ShoppingCart, User, Plus, Minus, Trash2, Filter, RotateCcw, Info, Check, Maximize, Sparkles, RotateCw, Package, ArrowLeft, ChevronRight, ChevronLeft, Zap } from "lucide-react";
 import { getImageUrl } from "@/lib/utils";
 import VariantSelectionModal from "@/components/VariantSelectionModal";
 import ProductCard from "@/components/ProductCard";
@@ -58,37 +57,6 @@ export default function NewOrderClient({ products, user, categories, relayPoints
   // Pagination State
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 20; // Nombre de produits par page
-
-  // Promo State
-  const [discount, setDiscount] = useState<{ code: string | null, amount: number, label: string | null, type?: string | null, giftProductId?: string | null }>({
-    code: null,
-    amount: 0,
-    label: null,
-    type: null,
-    giftProductId: null
-  });
-
-  // Calculate automatic discount
-  useEffect(() => {
-    if (items.length > 0) {
-      const fetchDiscount = async () => {
-        const res = await getAutomaticDiscountAction(
-          items.map(item => ({
-            productId: item.productId,
-            price: item.price,
-            qty: item.qty
-          })),
-          customerPhone || undefined,
-          customerId || undefined
-        );
-        setDiscount(res);
-      };
-      fetchDiscount();
-    } else {
-      setDiscount({ code: null, amount: 0, label: null, type: null, giftProductId: null });
-    }
-  }, [items, customerPhone, customerId]);
-
 
   const [showCheckout, setShowCheckout] = useState(false);
   const [customerSuggestions, setCustomerSuggestions] = useState<any[]>([]);
@@ -654,8 +622,6 @@ Ne passez pas à côté de cette belle surprise !`;
           paymentMethod: requiresPayment ? finalPaymentMethod : undefined,
           depositSenderPhone: requiresPayment ? depositSenderPhone : undefined,
           depositTransactionRef: requiresPayment ? depositTransactionRef.trim() || undefined : undefined,
-          promoCode: discount.code || undefined,
-          discount: discount.amount,
         };
         let res: any;
         try {
@@ -969,26 +935,9 @@ Ne passez pas à côté de cette belle surprise !`;
               <span>Livraison</span>
               <span>{formatPrice(deliveryFee)}</span>
             </div>
-            {discount.amount > 0 && (
-              <div className="pos-summary-row" style={{ color: 'var(--orange)', fontWeight: 700 }}>
-                <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-                  <Tag size={12} /> {discount.label || 'Remise auto.'}
-                </span>
-                <span>-{formatPrice(discount.amount)}</span>
-              </div>
-            )}
-
-            {discount.type === 'GIFT' && (
-              <div className="pos-summary-row" style={{ color: 'var(--green)', fontWeight: 700 }}>
-                <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-                  🎁 Cadeau inclus ({discount.label})
-                </span>
-                <span>Offert</span>
-              </div>
-            )}
             <div className="pos-summary-total">
               <span>Total à payer</span>
-              <span>{formatPrice(Math.max(0, total + deliveryFee - discount.amount))}</span>
+              <span>{formatPrice(total + deliveryFee)}</span>
             </div>
 
             <button
@@ -1202,20 +1151,7 @@ Ne passez pas à côté de cette belle surprise !`;
               <div className="pos-mini-totals">
                 <div className="mini-row"><span>Articles</span> <span>{formatPrice(total)}</span></div>
                 <div className="mini-row"><span>Livraison</span> <span>{formatPrice(deliveryFee)}</span></div>
-                {discount.amount > 0 && (
-                  <div className="mini-row" style={{ color: 'var(--orange)', fontWeight: 600 }}>
-                    <span>Remise ({discount.label})</span>
-                    <span>-{formatPrice(discount.amount)}</span>
-                  </div>
-                )}
-
-                {discount.type === 'GIFT' && (
-                  <div className="mini-row" style={{ color: 'var(--green)', fontWeight: 600 }}>
-                    <span>Cadeau ({discount.label})</span>
-                    <span>Offert</span>
-                  </div>
-                )}
-                <div className="mini-row total"><span>Total</span> <span>{formatPrice(Math.max(0, total + deliveryFee - discount.amount))}</span></div>
+                <div className="mini-row total"><span>Total</span> <span>{formatPrice(total + deliveryFee)}</span></div>
               </div>
             </div>
           </div>

@@ -76,6 +76,10 @@ export async function createOrder(data: OrderCreationInput) {
   if (session?.role === "commercial" && String(data.type).trim().toLowerCase() === "echange") {
     throw new Error("L’échange nécessite une validation administrateur. Utilisez Créer un échange sur la commande originale.");
   }
+  // Page restee ouverte depuis l'ancienne version : le total affiche comptait une remise.
+  if (data.promoCode) {
+    return { order: undefined, error: "Les codes promo sont réservés au site et à l'application mobile. Rechargez la page, puis vérifiez le total." };
+  }
   try {
     // Commande du personnel uniquement : « source: public » passe par createPublicOrder,
     // qui recalcule les montants. Sans session, createOrderWithContext refuse.
