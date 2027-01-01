@@ -4,7 +4,7 @@
 > Format : `fichier` (lignes) [server|client] — symboles exportés `nom:ligne`. Les lignes sont indicatives : confirmer avec Grep avant édition.
 > Gros fichiers (≥ 1500 lignes) : plan interne (**composant**, handler, «SECTION JSX») ; lire uniquement la plage utile (Read offset/limit).
 > CSS, SQL, JSON, Markdown, `public/`, `scratch/` exclus. Contexte métier : `docs/PROJECT_MAP.md`.
-476 fichiers de code, 91567 lignes.
+477 fichiers de code, 91686 lignes.
 
 
 ## ./
@@ -673,7 +673,7 @@
 - `ReceiptModal.tsx` (118) [client] — ReceiptModal:15
 - `RiderMessageAlertOverlay.tsx` (191) [client] — RiderMessageAlert:7, RiderMessageAlertOverlay:29
 - `Sidebar.tsx` (772) [client] — Sidebar:219
-- `Toast.tsx` (59) [client] — useToast:21, ToastProvider:25
+- `Toast.tsx` (62) [client] — useToast:21, ToastProvider:25
 - `Topbar.tsx` (99) [client] — Topbar:15
 - `UI.tsx` (133) — TableCard:6, StatusBadge:27, StatCard:39, EmptyState:66, SectionLabel:74, DetailCard:78, ItemLine:85, InfoBanner:109, LocationBadge:117
 - `VariantSelectionModal.tsx` (207) [client] — VariantSelectionModal:24
@@ -790,7 +790,7 @@
 
 ## modules/developer/
 
-- `actions.ts` (1119) [server] — runStockSyncAction:25, clearSystemCacheAction:39, simulateTestOrderAction:55, recalcCustomerStatsAction:129, dbIntegrityCheckAction:183, cleanTestOrdersAction:284, deepCachePurgeAction:332, auditCatalogAction:394, promoHealthCheckAction:482, exportDataAction:609, previewStockSyncAction:970, previewCleanTestOrdersAction:1021, previewCustomerStatsAction:1060
+- `actions.ts` (1121) [server] — runStockSyncAction:25, clearSystemCacheAction:39, simulateTestOrderAction:55, recalcCustomerStatsAction:131, dbIntegrityCheckAction:185, cleanTestOrdersAction:286, deepCachePurgeAction:334, auditCatalogAction:396, promoHealthCheckAction:484, exportDataAction:611, previewStockSyncAction:972, previewCleanTestOrdersAction:1023, previewCustomerStatsAction:1062
 - `audit.ts` (40) — recordDeveloperAudit:17
 - `backup-actions.ts` (651) [server] — createSystemBackupAction:142, listSystemBackupsAction:193, importSystemBackupAction:241, deleteSystemBackupAction:355, uploadBackupToCloudAction:375, simulateRestoreBackupAction:411, downloadBackupAction:455, restoreSystemBackupAction:473
 
@@ -899,8 +899,8 @@
 - `dispatch-context.ts` (105) — DISPATCH_HISTORY_DAYS:12, DISPATCH_PRESENCE_DAYS:13, DISPATCH_LOAD_STATUSES:15, parseDispatchDay:17, DispatchContext:26, loadDispatchContext:39
 - `exchange-actions.ts` (208) [server] — getExchangeRequests:37, requestOrderExchange:56, reviewOrderExchange:107
 - `index.ts` (212) [server] — getExchangeRequests:8, getExchangeRequestsForUi:9, reviewOrderExchange:16, reviewOrderExchangeForUi:18, getReprogrammingRequests:37, reviewOrderReprogramming:41, generateUniqueRef:47, getOrCreateDefaultWarehouse:51, getOrder:55, createOrder:59, createPublicOrder:63, deleteOrder:67, updateOrderDetails:71, addOrderHistoryEntry:75, duplicateOrder:79, duplicateOrderForUi:84, reprogramOrder:95, takeToProcessOrder:99, reassignOrderLead:103, updateRoundRobinActiveCommercials:107, updateOrderStatus:111, reopenDeliveryOrder:115, markPartialDelivery:119, assignOrderToDeliveryman:129, bulkAssignOrders:133, autoAssignDeliveryOrders:137, getDeliveryDispatchPlan:141, applyDeliveryDispatchPlan:145, getDeliveryDispatchAudit:152, applyDeliveryDispatchCorrections:156, getPendingSettlements:160, getSettlementHistory:164, createSettlement:168, getSettlementStats:177, getRiderSettlementStats:181, getDeliverySettlementDashboard:185, toggleCommercialContacted:189, getSidebarCounts:193, getDashboardStats:197, getPerformanceStats:201, getUserPerformanceDetails:205, getStockHistory:209
-- `order-actions.ts` (680) [server] — getOrder:61, createOrder:74, createPublicOrder:99, deleteOrder:112, updateOrderDetails:172, addOrderHistoryEntry:430, takeToProcessOrder:442, duplicateOrder:525, reprogramOrder:557, reassignOrderLead:599, updateRoundRobinActiveCommercials:637
-- `order-creation-service.ts` (672) — OrderCreationInput:23, createOrderWithContext:71
+- `order-actions.ts` (681) [server] — getOrder:62, createOrder:75, createPublicOrder:100, deleteOrder:113, updateOrderDetails:173, addOrderHistoryEntry:431, takeToProcessOrder:443, duplicateOrder:526, reprogramOrder:558, reassignOrderLead:600, updateRoundRobinActiveCommercials:638
+- `order-creation-service.ts` (685) — OrderCreationInput:24, createOrderWithContext:72
 - `public-checkout.ts` (167) — PublicCheckoutInput:34, CheckoutQuote:60, PublicCheckoutResult:66, buildPublicOrder:70
 - `queries.ts` (462) — NonPackedOrdersPeriod:28, ORDERS_PAGE_SIZE:30, buildOrdersWhere:41, getOrdersListData:90, getOrdersStaffData:150, getToProcessOrders:168, getNonPackedOrdersData:278, getNewOrderPageData:368, getRoundRobinState:398, getNextRoundRobinCommercial:418
 - `recovery-actions.ts` (387) [server] — RecoveryInfo:36, RecoveryCommercial:47, RecoveryInput:49, getOrderRecovery:138, saveOrderRecovery:254, clearOrderRecovery:365
@@ -945,6 +945,7 @@
 - `exchange-diagnostics.ts` (26) — exchangeTechnicalMessage:3, logExchangeFailure:18
 - `expedition-day.ts` (16) — getExpeditionDayRange:2, isInExpeditionDay:13
 - `index.ts` (122) — isRole:6, checkOrderAccess:13, generateUniqueRef:33, upsertCustomerFromOrder:72, getOrCreateDefaultWarehouse:100
+- `same-day-order.ts` (54) — SameDayOrderError:6, samePhone:16, isFollowUpRef:23, lockClientDay:29, assertNoSameDayOrder:35
 
 ## modules/orders/types/
 
@@ -1038,7 +1039,7 @@
 - `test-exchange-reminder.mjs` (47)
 - `test-expedition-day.cjs` (27)
 - `test-mobile-api.mjs` (124)
-- `test-order-exchanges.mjs` (470)
+- `test-order-exchanges.mjs` (516)
 - `test-order-reprogramming.mjs` (3)
 - `test-recovery-relaunch.mjs` (186)
 - `test-rider-alerts.mjs` (63)

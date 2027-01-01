@@ -42,10 +42,12 @@ const database = {
   },
   order: {
     findUnique: async ({ where }) => structuredClone(store.orders.find(row => where.id ? row.id === where.id : row.ref === where.ref) || null),
-    findMany: async () => structuredClone(store.orders),
+    findMany: async ({ where } = {}) => structuredClone(store.orders.filter(row =>
+      (!where?.status?.not || row.status !== where.status.not) && (where?.deletedAt !== null || !row.deletedAt)
+      && (!where?.createdAt?.gte || (row.createdAt >= where.createdAt.gte && row.createdAt < where.createdAt.lt)))),
     create: async ({ data }) => {
       writes++;
-      const order = { ...structuredClone(data), id: `new-${store.orders.length}`, updatedAt: new Date(), items: data.items.create.map((item, index) => ({ ...item, id: `item-${store.orders.length}-${index}` })) };
+      const order = { ...structuredClone(data), id: `new-${store.orders.length}`, createdAt: new Date(), updatedAt: new Date(), items: data.items.create.map((item, index) => ({ ...item, id: `item-${store.orders.length}-${index}` })) };
       store.orders.push(order); return structuredClone(order);
     },
     update: async ({ where, data }) => { writes++; const order = store.orders.find(row => row.id === where.id); Object.assign(order, structuredClone(data), { updatedAt: new Date() }); return structuredClone(order); },
@@ -78,7 +80,7 @@ function load(path, extra = {}) {
   const scope = { exports: {}, Date, Error, console, require: name => {
     if (name in extra) return extra[name];
     if (name === "@/lib/prisma") return { __esModule: true, default: database };
-    if (name === "@/modules/products/availability") return { assertOrderLinesAvailable: async () => {}, ProductUnavailableError: class extends Error {} };
+    if (name === "@/modules/products/availability") return { assertOrderLinesAvailable: async () => {}, ProductUnavailableError: class extends Error { name = "ProductUnavailableError"; } };
     if (name === "./public-checkout") return { buildPublicOrder: async (input) => ({ ok: true, order: { ...input, source: "public", status: "TO_PROCESS" } }) };
     if (name === "@/lib/auth") return { ensureAuth };
     if (name === "@/modules/auth/actions") return { getSession: async () => session };
@@ -94,15 +96,17 @@ function load(path, extra = {}) {
 const types = load("modules/orders/types/exchange.ts");
 const diagnostics = load("modules/orders/helpers/exchange-diagnostics.ts");
 const helpers = load("modules/orders/helpers/index.ts", { "@/lib/constants": { COMMUNES: {} } });
+const expeditionDay = load("modules/orders/helpers/expedition-day.ts");
+const sameDay = load("modules/orders/helpers/same-day-order.ts", { "./expedition-day": expeditionDay });
 const creation = load("modules/orders/actions/order-creation-service.ts", {
-  "../helpers": helpers, "../helpers/expedition-day": load("modules/orders/helpers/expedition-day.ts"),
+  "../helpers": helpers, "../helpers/expedition-day": expeditionDay, "../helpers/same-day-order": sameDay,
 });
 const actions = load("modules/orders/actions/exchange-actions.ts", {
   "../helpers": helpers, "./order-creation-service": creation, "../types/exchange": types,
   "../helpers/exchange-diagnostics": diagnostics,
 });
 const orders = load("modules/orders/actions/order-actions.ts", {
-  "../helpers": helpers, "./order-creation-service": creation, "./exchange-actions": actions,
+  "../helpers": helpers, "../helpers/same-day-order": sameDay, "./order-creation-service": creation, "./exchange-actions": actions,
   "./stock": {}, "@/modules/developer/audit": {},
 });
 const statusActions = load("modules/orders/actions/status-actions.ts", {
@@ -263,7 +267,10 @@ for (const actor of [commercial, admin]) {
 }
 reset(); session = admin;
 Object.assign(store.orders[0], { createdAt: new Date(), customerPhone: payload.customerPhone, items: structuredClone(payload.items) });
-await assert.rejects(() => orders.createOrder({ ...payload, type: "Standard", commune: "Hors Abidjan", paymentMethod: "Orange Money", depositSenderPhone: "0000000000" }), /Expédition refusée/);
+const sameDayExpedition = { ...payload, type: "Standard", commune: "Hors Abidjan", paymentMethod: "Orange Money", depositSenderPhone: "0000000000" };
+assert.match((await orders.createOrder(sameDayExpedition)).error, /déjà une commande aujourd'hui/);
+store.orders[0].ref = "REPRO00001"; // Une reprogrammation du jour ne bloque pas un achat, sauf expedition identique.
+await assert.rejects(() => orders.createOrder(sameDayExpedition), /Expédition refusée/);
 const expedition = await orders.duplicateOrder(original.id, { ...payload, commune: "Hors Abidjan", paymentMethod: "Orange Money", depositSenderPhone: "0000000000" });
 assert.equal(expedition.order.type, "Echange");
 reset();
@@ -454,19 +461,55 @@ const sale = { ...payload, type: undefined, exchangeReason: undefined };
 const oldTab = await orders.createOrder({ ...sale, promoCode: "PROMO", discount: 400 });
 assert.match(oldTab.error, /réservés au site/);
 assert.equal(store.orders.length, 1, "Une commande du personnel avec code promo n'est pas créée");
-const staffSale = await orders.createOrder(sale);
+const staffSale = await orders.createOrder({ ...sale, customerPhone: "0100000001" });
 assert.equal(staffSale.order.discount, 0);
 assert.equal(staffSale.order.promoCode, undefined);
-const forced = await creation.createOrderWithContext({ ...sale, promoCode: "PROMO", discount: 400 }, session);
+const forced = await creation.createOrderWithContext({ ...sale, customerPhone: "0100000002", promoCode: "PROMO", discount: 400 }, session);
 assert.equal(forced.order.discount, 0, "Le service retire la remise même si un autre chemin l'envoie");
 assert.equal(forced.order.promoCode, undefined);
 assert.equal(usages.length, 0);
-const web = await orders.createPublicOrder({ ...sale, promoCode: "PROMO", discount: 400 });
+const web = await orders.createPublicOrder({ ...sale, customerPhone: "0100000003", promoCode: "PROMO", discount: 400 });
 assert.equal(web.success, true, web.error);
 assert.equal(web.order.discount, 400, "Le site garde sa remise");
 assert.equal(web.order.promoCode, "PROMO");
 assert.equal(usages.length, 1);
 }
+
+// Une commande par client et par jour, tous canaux.
+{
+  const sale = { ...payload, type: undefined, exchangeReason: undefined, customerPhone: "0701020304" };
+  reset();
+  const first = await orders.createOrder(sale);
+  assert.ok(first.order);
+  const customersBefore = store.customers.length;
+  session.id = "other-commercial"; session.name = "Autre commercial";
+  const again = await orders.createOrder({ ...sale, customerPhone: "+225 07 01 02 03 04", items: [{ ...sale.items[0], name: "Autre article", size: "L" }] });
+  assert.equal(again.order, undefined);
+  assert.match(again.error, /déjà une commande aujourd'hui.*Commercial test/);
+  assert.equal(store.customers.length, customersBefore, "Refus avant toute ecriture du client");
+  assert.match((await orders.createOrder({ ...sale, customerPhone: "0799999999", customerPhone2: "0701020304" })).error, /déjà/);
+  assert.ok((await orders.createOrder({ ...sale, customerPhone: "0501020304" })).order, "Autre operateur = autre client");
+  const web = await orders.createPublicOrder({ ...sale });
+  assert.equal(web.success, false);
+  assert.match(web.error, /service client/);
+  assert.ok(!web.error.includes("Commercial test") && !web.error.includes(first.order.ref), "Rien d'interne montre au public");
+  const copy = await facade.duplicateOrderForUi(first.order.id, { ...sale, type: "Reprogrammé" }).catch(error => ({ error: error.message }));
+  assert.ok(!copy.success, "Le type choisi a l'ecran ne contourne pas la regle");
+  session = { ...commercial, role: "commercial" };
+  assert.match((await facade.duplicateOrderForUi(first.order.id, { ...sale, type: "Reprogrammé" })).error, /déjà une commande aujourd'hui/);
+  assert.equal((await orders.reprogramOrder(first.order.id, sale)).order.type, "Reprogrammé");
+  session = admin;
+  assert.equal((await orders.duplicateOrder(first.order.id, { ...sale, type: "Echange", exchangeReason: "Taille" })).order.type, "Echange");
+
+  reset(); store.orders[0] = { ...store.orders[0], customerPhone: sale.customerPhone, createdAt: new Date(), status: "CANCELLED" };
+  assert.ok((await orders.createOrder(sale)).order, "Une commande annulee ne bloque pas");
+  reset(); store.orders[0] = { ...store.orders[0], customerPhone: sale.customerPhone, createdAt: new Date(Date.now() - 25 * 3600e3) };
+  assert.ok((await orders.createOrder(sale)).order, "La veille ne bloque pas");
+  reset();
+  const both = await Promise.all([orders.createOrder(sale), orders.createOrder(sale)]);
+  assert.equal(both.filter(result => result.order).length, 1, "Deux saisies simultanees : une seule passe");
+}
+console.log("PASS: one order per client per day on every channel; exchanges, reprogrammings, cancelled and previous-day orders stay allowed.");
 console.log("PASS: promo codes apply to public orders only; staff orders never get a code or its discount.");
 
 console.log("PASS: 16 business failure scenarios, invalid/missing request IDs and 13 technical classifications; failures preserve pending requests and do not create exchanges.");

@@ -1,6 +1,7 @@
 "use server";
 
 import prisma from "@/lib/prisma";
+import { SameDayOrderError } from "../helpers/same-day-order";
 import { ProductUnavailableError, assertOrderLinesAvailable } from "@/modules/products/availability";
 import { Role } from "@prisma/client";
 import { createOrderWithContext, type OrderCreationInput } from "./order-creation-service";
@@ -87,7 +88,7 @@ export async function createOrder(data: OrderCreationInput) {
   } catch (e) {
     // T-032 : renvoyé comme donnée, car Next.js masque en production le message
     // des erreurs jetées par une Server Action.
-    if (e instanceof ProductUnavailableError) return { order: undefined, error: e.message };
+    if (e instanceof ProductUnavailableError || e instanceof SameDayOrderError) return { order: undefined, error: e.message };
     throw e;
   }
 }

@@ -9,6 +9,7 @@ import { notifyOrderCreatedWhatsApp } from "@/modules/whatsapp/send";
 import { autoAssignAtConfirmation } from "./auto-assign-on-confirm";
 import { triggerAutomations } from "@/modules/automations/engine";
 import { getExpeditionDayRange, isInExpeditionDay } from "../helpers/expedition-day";
+import { assertNoSameDayOrder, lockClientDay } from "../helpers/same-day-order";
 import { assertOrderLinesAvailable } from "@/modules/products/availability";
 
 function revalidatePath(path: string) {
@@ -101,6 +102,15 @@ export async function createOrderWithContext(data: OrderCreationInput, session: 
     }
   }
 
+  // Une commande par client et par jour. Echange et reprogrammation (reference posee par le serveur,
+  // pas le type choisi a l'ecran) poursuivent une commande existante : autorises.
+  const isStaffExchange = !isWebOrder && data.type === 'Echange'
+    && !!session && ['admin', 'developer', 'commercial'].includes(session.role.toLowerCase());
+  const isReprogramming = !isWebOrder && data.type === 'Reprogrammé' && /^REPRO/i.test(data.ref || '');
+  const onePerDay = !isStaffExchange && !isReprogramming;
+  // Avant tout envoi d'image et toute ecriture client ; reverifie sous verrou a l'enregistrement.
+  if (onePerDay) await assertNoSameDayOrder(database, data, isWebOrder);
+
   const isRelayDelivery = data.commune.trim().toLowerCase() === "boutique";
   let relayPointName: string | null = null;
 
@@ -183,8 +193,6 @@ export async function createOrderWithContext(data: OrderCreationInput, session: 
   if (requiresPayment && !depositSenderPhone) {
     throw new Error("Le numéro ayant effectué le paiement est obligatoire pour une commande soldée ou une expédition hors Abidjan.");
   }
-  const isStaffExchange = !isWebOrder && data.type === 'Echange'
-    && !!session && ['admin', 'developer', 'commercial'].includes(session.role.toLowerCase());
   if (isExpedition && data.type !== 'Reprogrammé' && !isStaffExchange) {
     const toSuffix = (p?: string | null) => {
       const digits = String(p || '').replace(/\D/g, '');
@@ -362,6 +370,11 @@ export async function createOrderWithContext(data: OrderCreationInput, session: 
         : null;
     try {
       const persistOrder = async (tx: Prisma.TransactionClient) => {
+        if (onePerDay) {
+          await lockClientDay(tx, data);
+          await assertNoSameDayOrder(tx, data, isWebOrder);
+        }
+
         let assignedCommercial = null;
         if (isWebOrder) {
           assignedCommercial = await getNextCommercialForAssignment(tx);
