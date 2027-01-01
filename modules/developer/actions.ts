@@ -112,6 +112,8 @@ export async function simulateTestOrderAction() {
       ]
     });
 
+    if (!res.order) return { success: false, error: ("error" in res && res.error) || "Commande de simulation refusée." };
+
     return { 
       success: true, 
       message: `Commande de test simulée avec succès. Réf: ${res.order?.ref || 'N/A'}`, 

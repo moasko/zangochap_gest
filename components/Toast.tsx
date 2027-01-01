@@ -30,15 +30,18 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
     const id = ++idRef.current;
     setToasts((prev) => [...prev, { id, message, type }]);
     
+    // Un message long (motif de refus) reste affiche le temps de le lire.
+    const visible = Math.min(9000, Math.max(2000, message.length * 55));
+
     // Start leave animation
     setTimeout(() => {
       setToasts((prev) => prev.map(t => t.id === id ? { ...t, leaving: true } : t));
-    }, 2000);
+    }, visible);
     
     // Remove
     setTimeout(() => {
       setToasts((prev) => prev.filter((t) => t.id !== id));
-    }, 2300);
+    }, visible + 300);
   }, []);
 
   return (

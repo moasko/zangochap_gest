@@ -1,5 +1,12 @@
 # Journal de mémoire IA
 
+## 2027-01-01 — Une seule commande par client et par jour
+
+- Demande du propriétaire : les commerciaux enregistraient plusieurs fois le même client le même jour. `modules/orders/helpers/same-day-order.ts` refuse toute nouvelle commande si le numéro (principal ou second) en a déjà une créée aujourd'hui, heure d'Abidjan. Vaut pour le back-office, le site et l'application, quels que soient les articles et le rôle.
+- Autorisés : échange et reprogrammation (reconnue à la référence REPRO posée par le serveur, pas au type choisi à l'écran). Une commande annulée ou supprimée, et les références ECHANGE / REPRO du jour, ne bloquent pas.
+- Contrôle avant toute écriture, puis sous verrou `pg_advisory_xact_lock` par numéro dans la transaction (deux commerciaux en même temps). Le personnel voit la référence, l'heure et le commercial ; le public un message neutre.
+- L'ancien contrôle des expéditions identiques reste, pour le cas d'une reprogrammation du jour. L'import de fichiers n'est pas concerné. Simulation en lecture seule sur 90 jours : 379 commandes auraient été refusées sur 16 930, dont 92 où les deux ont été livrées.
+
 ## 2026-12-28 — Codes promo : site et application seulement
 
 - Demande du propriétaire : une commande créée par le personnel (nouvelle vente, duplication, échange, reprogrammation) ne reçoit plus aucun code promo ni remise automatique.
