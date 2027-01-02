@@ -13,7 +13,7 @@ export const riderLoginSchema = z.object({
   password: z.string().min(1).max(200),
 });
 
-function phoneVariants(value: string) {
+export function phoneVariants(value: string) {
   const digits = value.replace(/\D/g, "");
   const local = digits.startsWith("225") && digits.length === 13 ? digits.slice(3) : digits;
   return [value.trim(), local, `225${local}`, `+225${local}`, `+225 ${local}`];

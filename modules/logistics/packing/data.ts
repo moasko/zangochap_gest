@@ -16,8 +16,12 @@ const PACKING_ORDER_STATUSES: OrderStatus[] = [
 
 const PACKING_ROLES = new Set(["ADMIN", "DEVELOPER", "PACKING", "STOCK", "COLLECTION"]);
 
+export function isPackingRole(role: string | null | undefined) {
+  return PACKING_ROLES.has(String(role || "").toUpperCase());
+}
+
 export function assertPackingAccess(user: Awaited<ReturnType<typeof getSession>>) {
-  if (!user || !PACKING_ROLES.has(user.role?.toUpperCase())) {
+  if (!user || !isPackingRole(user.role)) {
     throw new Error("Accès réservé au service logistique.");
   }
 }
@@ -42,12 +46,17 @@ export function packingRangeWhere({ from, to }: PackingRange): Prisma.OrderWhere
   return { OR: [{ confirmedAt: range }, { confirmedAt: null, createdAt: range }] };
 }
 
-export async function getPackingOrders(range: PackingRange = {}): Promise<PackingOrder[]> {
+/** Limites facultatives (application mobile) : la page web charge toute la période. */
+export type PackingQuery = { statuses?: OrderStatus[]; search?: string; take?: number; ids?: string[] };
+
+export async function getPackingOrders(range: PackingRange = {}, { statuses, search, take, ids }: PackingQuery = {}): Promise<PackingOrder[]> {
   const orders = await prisma.order.findMany({
     where: {
       deletedAt: null,
-      status: { in: PACKING_ORDER_STATUSES },
+      status: { in: statuses ?? PACKING_ORDER_STATUSES },
       ...packingRangeWhere(range),
+      ...(ids ? { id: { in: ids } } : {}),
+      ...(search ? { AND: [{ OR: [{ ref: { contains: search, mode: "insensitive" } }, { customerName: { contains: search, mode: "insensitive" } }] }] } : {}),
     },
     include: {
       items: true,
@@ -55,6 +64,7 @@ export async function getPackingOrders(range: PackingRange = {}): Promise<Packin
     orderBy: {
       createdAt: "desc",
     },
+    take,
   });
   // Commande relancée : les alternatives du passage précédent ne comptent plus.
   return orders.map((order) => ({

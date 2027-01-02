@@ -7,7 +7,7 @@ import { revalidatePath } from "next/cache";
 
 import bcrypt from "bcryptjs";
 import { SignJWT, jwtVerify } from "jose";
-import { getJwtSecret, RIDER_APP_AUDIENCE } from "@/lib/jwt-secret";
+import { getJwtSecret, PACKING_APP_AUDIENCE, RIDER_APP_AUDIENCE } from "@/lib/jwt-secret";
 import { Prisma, Role } from "@prisma/client";
 import { z } from "zod";
 import { clearFailures, isBlocked, recordFailure } from "@/lib/rate-limit";
@@ -109,10 +109,10 @@ export async function logoutAction() {
 async function readSessionPayload() {
   const sessionToken = (await cookies()).get("zc_session")?.value;
   if (sessionToken) return (await jwtVerify(sessionToken, getJwtSecret())).payload;
-  // Application livreur : jeton en en-tete Authorization, audience dediee obligatoire.
+  // Applications livreur et emballage : jeton en en-tete Authorization, audience dediee obligatoire.
   const authorization = (await headers()).get("authorization") ?? "";
   if (!authorization.startsWith("Bearer ")) return null;
-  const { payload } = await jwtVerify(authorization.slice(7).trim(), getJwtSecret(), { audience: RIDER_APP_AUDIENCE });
+  const { payload } = await jwtVerify(authorization.slice(7).trim(), getJwtSecret(), { audience: [RIDER_APP_AUDIENCE, PACKING_APP_AUDIENCE] });
   return payload;
 }
 

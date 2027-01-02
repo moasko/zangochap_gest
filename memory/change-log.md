@@ -1,5 +1,26 @@
 # Journal de mémoire IA
 
+## 2027-01-02 — App Emballage (`zangochap_packing`) et API `packing/v1` (local, non publiées)
+
+- Nouvelle app Android au style de l'app livreurs, mêmes fonctions que `/zangochap-manager/logistics/packing`. Aucune migration.
+- API : `app/api/packing/v1/*`, règles dans `modules/packing-app/{auth,api,live}.ts`. Elle délègue aux actions de la page web. Jeton d'audience `PACKING_APP_AUDIENCE`.
+- `/live` : commandes modifiées (`Order.updatedAt`), stock bougé (`StockMovement`) et présence des emballeurs (mémoire du processus). Demandé toutes les 2,5 s. Verrou par commande en mémoire : suppose un seul processus Next.
+- `getPackingOrders` accepte des limites facultatives (statuts, recherche, nombre, identifiants) ; la page web est inchangée.
+- « Tout » et longues périodes : 400 commandes ouvertes et 200 emballées les plus récentes, le reste par la recherche.
+- Galerie et envoi de photos : refusés au rôle packing par `modules/media/actions` ; sur la page web les boutons s'affichent mais échouent, l'app les masque.
+- Essais : API simulée seulement (`npm run demo:api`, port 3198).
+
+## 2027-01-02 — App livreurs 1.1.0 refaite (`zangochap_rider`, local, non publiée)
+
+- Aucun changement d'API ni de base. Expo 58.1.5, React Native 0.88.2. Permission micro retirée.
+- File d'envoi (`features/offline/lib/flush.ts`) : si elle était vide au premier passage, `running` n'était jamais libéré et plus aucune livraison ne partait. Reproduit sur l'ancien code avec l'API simulée, corrigé. L'envoi est tenté même si Android annonce « internet injoignable ». Une livraison envoyée ne réapparaît plus avant la réponse du serveur (`lib/apply-entries.ts`).
+- Actions en file et cache rattachés au livreur (téléphone partagé). Confirmation bloquée tant que la photo se prépare.
+- Ordre d'affichage d'une commande : référence, lieu, client. Preuve non obligatoire : l'app ne le mentionne pas.
+- Ordre de tournée au choix (commune ou arrêt), monnaie à rendre, deux numéros dans un même champ, retards visibles par défaut.
+- Style : fond gris clair, cartes blanches, orange de marque, coins peu arrondis, sans ombre (`shared/theme/tokens.ts`).
+- Essais sans production : `npm run demo:api` (port 3199, données fictives).
+- Reste : notifications push inactives tant que `com.zangochap.livreur` n'est pas dans Firebase et sur EAS.
+
 ## 2027-01-01 — Une seule commande par client et par jour
 
 - Demande du propriétaire : les commerciaux enregistraient plusieurs fois le même client le même jour. `modules/orders/helpers/same-day-order.ts` refuse toute nouvelle commande si le numéro (principal ou second) en a déjà une créée aujourd'hui, heure d'Abidjan. Vaut pour le back-office, le site et l'application, quels que soient les articles et le rôle.

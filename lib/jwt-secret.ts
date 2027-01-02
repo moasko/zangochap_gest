@@ -10,6 +10,8 @@ const LEAKED_DEFAULT_SECRET = "zangochap-super-secret-key-change-me-in-prod";
 
 /** Audience obligatoire des jetons de l'application livreur (en-tete Authorization). */
 export const RIDER_APP_AUDIENCE = "zangochap-rider-app";
+/** Audience des jetons de l'application Emballage. */
+export const PACKING_APP_AUDIENCE = "zangochap-packing-app";
 
 function resolveJwtSecret() {
   const secret = process.env.JWT_SECRET;
